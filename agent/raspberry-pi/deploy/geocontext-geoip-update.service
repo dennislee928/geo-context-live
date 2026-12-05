@@ -12,4 +12,6 @@ ProtectSystem=strict
 ProtectHome=yes
 PrivateTmp=yes
 PrivateDevices=yes
-ReadWritePaths=/var/lib/GeoIP
+# Creates /var/lib/GeoIP if missing (ReadWritePaths would fail on a missing path).
+StateDirectory=GeoIP
+StateDirectoryMode=0755
