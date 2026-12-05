@@ -15,7 +15,9 @@ export function admin(): Admin {
 
 /** Calls a SQL function and maps database errors to HTTP errors. */
 export async function rpc<T = unknown>(name: string, args: Record<string, unknown>): Promise<T> {
-  const { data, error } = await admin().rpc(name, args);
+  // No generated Database type: the SQL function names and arguments are
+  // checked by the database itself (and by the pgTAP tests).
+  const { data, error } = await admin().rpc(name as never, args as never);
   if (error) throw fromPostgres(error);
   return data as T;
 }
