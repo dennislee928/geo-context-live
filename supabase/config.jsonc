@@ -539,6 +539,12 @@
       "verify_jwt": false,
       "import_map": "./functions/deno.json",
       "entrypoint": "./functions/storage-maintenance/index.ts"
+    },
+    "embed-image": {
+      "enabled": true,
+      "verify_jwt": false,
+      "import_map": "./functions/deno.json",
+      "entrypoint": "./functions/embed-image/index.ts"
     }
   }
 }

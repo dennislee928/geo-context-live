@@ -181,6 +181,21 @@ Deno.test({
         await res.body?.cancel();
       });
 
+      await t.step("embed-image serves live PNG and GIF images with public caching", async () => {
+        for (const [path, type, magic] of [["usage.png", "image/png", "\x89PNG"], ["usage.gif", "image/gif", "GIF89a"]]) {
+          const res = await fetch(`${BASE}/embed-image/${path}?w=400&theme=dark`);
+          assertEquals(res.status, 200, path);
+          assertEquals(res.headers.get("content-type"), type);
+          assertEquals(res.headers.get("cache-control"), "public, max-age=60");
+          assertEquals(res.headers.get("access-control-allow-origin"), "*");
+          const head = new Uint8Array(await res.arrayBuffer()).subarray(0, magic.length);
+          assertEquals(String.fromCharCode(...head), magic);
+        }
+        const bad = await fetch(`${BASE}/embed-image/usage.png?w=5000`);
+        assertEquals(bad.status, 400);
+        await bad.body?.cancel();
+      });
+
       await t.step("admin endpoints require the token", async () => {
         for (const fn of ["storage-maintenance", "run-spatial-benchmark", "evaluate-geofence"]) {
           const res = await fetch(`${BASE}/${fn}`, { method: "POST", body: "{}", headers: { authorization: "Bearer wrong" } });
