@@ -32,14 +32,14 @@ jobs:
       - run: cargo test
 
   database:
-    name: Database (PostGIS + pgTAP)
+    name: Database and Edge Functions (PostGIS, pgTAP, end-to-end)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v1
         with:
           version: latest
-      - run: supabase start -x studio,imgproxy,mailpit,realtime,storage-api,edge-runtime,logflare,vector,supavisor
+      - run: supabase start -x studio,imgproxy,mailpit,realtime,storage-api,logflare,vector,supavisor
       - run: supabase db reset
       - name: pgTAP
         run: |
@@ -48,6 +48,22 @@ jobs:
           else
             echo "No database tests yet"
           fi
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Edge Functions end-to-end
+        run: |
+          printf 'ADMIN_TOKEN=%s\nPUBLIC_DEVICE_ALIASES=demo-synthetic\nPUBLIC_SUPABASE_URL=http://127.0.0.1:54321\n' "$(openssl rand -hex 32)" > supabase/functions/.env
+          supabase functions serve --env-file supabase/functions/.env > /tmp/serve.log 2>&1 &
+          for i in $(seq 1 60); do
+            curl -sf -o /dev/null "http://127.0.0.1:54321/functions/v1/public-telemetry?limit=1" && break
+            sleep 2
+          done
+          cd supabase/functions
+          deno test --allow-net --allow-env --allow-read integration/functions.itest.ts
+      - name: Function server log
+        if: failure()
+        run: cat /tmp/serve.log
 
   functions:
     name: Edge Functions (Deno)
