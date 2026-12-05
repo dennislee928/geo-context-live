@@ -1,0 +1,97 @@
+{
+  "dataset": "live",
+  "synthetic": false,
+  "exported_at": "2026-12-05T05:12:56+00:00",
+  "n_observations": 23,
+  "error_stats": [
+    {
+      "source": "ip:ipapi",
+      "n": 14,
+      "runs": 1,
+      "mean_m": 1500.0,
+      "median_m": 1500.0,
+      "median_ci_m": [
+        NaN,
+        NaN
+      ],
+      "p95_m": 1500.0,
+      "p95_ci_m": [
+        NaN,
+        NaN
+      ],
+      "std_m": 0.0,
+      "min_m": 1500.0,
+      "max_m": 1500.0
+    },
+    {
+      "source": "ip:maxmind-geolite2",
+      "n": 9,
+      "runs": 1,
+      "mean_m": 1100.0,
+      "median_m": 1100.0,
+      "median_ci_m": [
+        NaN,
+        NaN
+      ],
+      "p95_m": 1100.0,
+      "p95_ci_m": [
+        NaN,
+        NaN
+      ],
+      "std_m": 0.0,
+      "min_m": 1100.0,
+      "max_m": 1100.0
+    }
+  ],
+  "comparison": {
+    "test": "Mann-Whitney U (two-sided), one value per run",
+    "result": "not enough independent runs",
+    "n_runs": {
+      "ip:ipapi": 1,
+      "ip:maxmind-geolite2": 1
+    }
+  },
+  "coverage": {
+    "ip:ipapi": null,
+    "ip:maxmind-geolite2": {
+      "observations": {
+        "k": 9,
+        "n": 9,
+        "share": 1.0,
+        "ci": [
+          0.7008472464490407,
+          1.0
+        ]
+      },
+      "runs": {
+        "k": 1,
+        "n": 1,
+        "share": 1.0,
+        "ci": [
+          0.20654329147389294,
+          1.0
+        ]
+      },
+      "claimed_radii_m": [
+        5000.0
+      ]
+    }
+  },
+  "quality": {
+    "ip:ipapi": {
+      "received": 14,
+      "expected": 14,
+      "completeness": 1.0,
+      "latency_p50_s": 3.0,
+      "latency_p95_s": 424.4499999999999
+    },
+    "ip:maxmind-geolite2": {
+      "received": 9,
+      "expected": 9,
+      "completeness": 1.0,
+      "latency_p50_s": 3.0,
+      "latency_p95_s": 3.5999999999999996
+    }
+  },
+  "geodesic_max_difference_mm": 5.701622285414487e-06
+}

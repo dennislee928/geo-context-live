@@ -40,3 +40,8 @@ test-results/
 
 # Copied from node_modules at build time
 dashboard/public/maplibre-gl-worker.mjs
+
+# Research: generated synthetic data and synthetic-run outputs (recreated in CI)
+research/data/synthetic/
+research/output/*.synthetic.json
+research/output/figures/

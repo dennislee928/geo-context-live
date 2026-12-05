@@ -1,0 +1,26 @@
+{
+  "name": "live",
+  "device_alias": "pi-01",
+  "synthetic": false,
+  "exported_at": "2026-12-05T05:12:56+00:00",
+  "resolution": {
+    "time": "5 min bins",
+    "error": "rounded to 100 m",
+    "coordinates": "not exported"
+  },
+  "rows": {
+    "observations.parquet": 23,
+    "daily_rollups.parquet": 0,
+    "benchmarks.parquet": 9,
+    "geodesic_check.parquet": 4
+  },
+  "observed_from": "2026-12-05T04:05:00+00:00",
+  "observed_to": "2026-12-05T05:10:00+00:00",
+  "sha256": {
+    "observations.parquet": "6c2fb111224daf61cd2a2a4b20f7b436989e9584cbb2b4134c2d14224fbc67a2",
+    "daily_rollups.parquet": "a90be6ed634d49cd4254040da125142ecff571bc66b6442100ad29849267f450",
+    "benchmarks.parquet": "090a8dabea48edcaa6b0c06bd8620d35ab143f5532e0dc3326d6d52bf09cb28b",
+    "geodesic_check.parquet": "31124d6ef1a3adafa55161845685913365b90ae0b74679a0da2bf0b3bc8058c8",
+    "geofence_classification.json": "309a54edd20b836d8a8b1f477305e2b0da746e41c58de0fe30c1713024ff826a"
+  }
+}

@@ -1,0 +1,109 @@
+{
+  "design": {
+    "radii_m": [
+      2000,
+      5000,
+      10000
+    ],
+    "bearings_deg": [
+      0,
+      90,
+      180,
+      270
+    ],
+    "center_offsets_m": [
+      0,
+      3000,
+      7000,
+      15000,
+      30000
+    ]
+  },
+  "ip:ipapi": {
+    "2000": {
+      "fn": 0,
+      "fp": 14,
+      "tn": 210,
+      "tp": 14,
+      "recall": 1.0,
+      "accuracy": 0.9412,
+      "precision": 0.5
+    },
+    "5000": {
+      "fn": 0,
+      "fp": 0,
+      "tn": 168,
+      "tp": 70,
+      "recall": 1.0,
+      "accuracy": 1.0,
+      "precision": 1.0
+    },
+    "10000": {
+      "fn": 0,
+      "fp": 0,
+      "tn": 112,
+      "tp": 126,
+      "recall": 1.0,
+      "accuracy": 1.0,
+      "precision": 1.0
+    }
+  },
+  "all_sources": {
+    "2000": {
+      "fn": 0,
+      "fp": 14,
+      "tn": 354,
+      "tp": 23,
+      "recall": 1.0,
+      "accuracy": 0.9642,
+      "precision": 0.6216
+    },
+    "5000": {
+      "fn": 0,
+      "fp": 0,
+      "tn": 276,
+      "tp": 115,
+      "recall": 1.0,
+      "accuracy": 1.0,
+      "precision": 1.0
+    },
+    "10000": {
+      "fn": 0,
+      "fp": 0,
+      "tn": 184,
+      "tp": 207,
+      "recall": 1.0,
+      "accuracy": 1.0,
+      "precision": 1.0
+    }
+  },
+  "ip:maxmind-geolite2": {
+    "2000": {
+      "fn": 0,
+      "fp": 0,
+      "tn": 144,
+      "tp": 9,
+      "recall": 1.0,
+      "accuracy": 1.0,
+      "precision": 1.0
+    },
+    "5000": {
+      "fn": 0,
+      "fp": 0,
+      "tn": 108,
+      "tp": 45,
+      "recall": 1.0,
+      "accuracy": 1.0,
+      "precision": 1.0
+    },
+    "10000": {
+      "fn": 0,
+      "fp": 0,
+      "tn": 72,
+      "tp": 81,
+      "recall": 1.0,
+      "accuracy": 1.0,
+      "precision": 1.0
+    }
+  }
+}

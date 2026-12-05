@@ -103,3 +103,37 @@ jobs:
       - run: npx tsc --noEmit
       - run: npm run lint
       - run: npm run build
+
+  research:
+    name: Research notebooks (reproducibility)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: research
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.12.10"
+          enable-cache: true
+          cache-dependency-glob: research/uv.lock
+      - run: uv sync --locked
+      - name: Notebooks are generated from build_notebooks.py
+        run: |
+          uv run python - <<'PY'
+          import nbformat, sys
+          from build_notebooks import NOTEBOOKS
+          for name, build in NOTEBOOKS.items():
+              committed = nbformat.read(name, as_version=4)
+              src = [c.source for c in committed.cells]
+              if src != [c.source for c in build().cells]:
+                  sys.exit(f"{name}: cell sources differ from build_notebooks.py")
+          PY
+      - name: Synthetic dataset with known ground truth
+        run: uv run python synthetic.py --out data/synthetic
+      - name: Execute every notebook on it
+        run: uv run python run_notebooks.py --data data/synthetic --out "$RUNNER_TEMP/notebooks"
+      - name: Results recover the ground truth
+        run: uv run python ../tests/reproducibility/check_synthetic.py
+      - name: Committed live dataset is intact
+        run: uv run python -c "import common; d = common.load(); print(d.name, len(d.observations), 'observations')"
