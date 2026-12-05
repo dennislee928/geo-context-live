@@ -179,6 +179,13 @@ Deno.test({
         assertEquals(res.status, 302);
         assertMatch(res.headers.get("location") ?? "", /\/storage\/v1\/object\/public\/previews\/latest\.png$/);
         await res.body?.cancel();
+        const upload = await fetch(`${BASE}/preview`, {
+          method: "POST",
+          headers: { "content-type": "image/png" },
+          body: new Uint8Array([137, 80, 78, 71]),
+        });
+        assertEquals(upload.status, 401, "storing a snapshot needs the admin token");
+        await upload.body?.cancel();
       });
 
       await t.step("embed-image serves live PNG and GIF images with public caching", async () => {
