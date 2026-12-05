@@ -15,15 +15,15 @@ import {
   type Telemetry,
   type Window,
 } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 import {
-  CLASSIFICATION_LABEL,
   SOURCE_LABEL,
-  ago,
   distance,
   isOffline,
   km,
   pct,
   seconds,
+  secondsSince,
   sourceColor,
   utc,
 } from "@/lib/format";
@@ -41,7 +41,6 @@ const LocationMap = dynamic(() => import("./LocationMap"), {
 });
 
 const REFRESH_MS = 60_000;
-const WINDOW_LABEL: Record<Window, string> = { "24h": "24 h", "7d": "7 days", "30d": "30 days", all: "All" };
 
 function Segmented<T extends string | number>({
   label,
@@ -71,6 +70,8 @@ function Segmented<T extends string | number>({
 }
 
 export function Dashboard() {
+  const t = useT();
+  const T = t.dash;
   const params = useSearchParams();
   const device = params.get("device") ?? DEFAULT_DEVICE;
   const [window, setWindow] = useState<Window>("7d");
@@ -105,11 +106,11 @@ export function Dashboard() {
   if (error && !metrics) {
     return (
       <div className="banner" role="alert">
-        Could not load data for “{device}” ({error}), and no saved snapshot is available.
+        {T.loadFailed(device, error)}
       </div>
     );
   }
-  if (!metrics || !telemetry) return <p className="muted">Loading live data…</p>;
+  if (!metrics || !telemetry) return <p className="muted">{t.common.loading}</p>;
 
   const m = metrics.data;
   const g = m.geofence_status;
@@ -126,6 +127,12 @@ export function Dashboard() {
   }
   const cells = [...latestCells.values()].map((v) => v.split("|")[1]);
   const sharedCell = cells.length > 1 && new Set(cells).size === 1;
+  const ago = (iso: string | null | undefined) => {
+    const s = secondsSince(iso, now);
+    return s == null ? t.common.never : t.ago(s);
+  };
+  const WINDOW_LABEL = t.window;
+  const CLASSIFICATION_LABEL = t.classification;
   const completeness = m.error_by_source.length
     ? Math.min(...m.error_by_source.map((s) => s.completeness ?? 0))
     : null;
@@ -133,33 +140,32 @@ export function Dashboard() {
   return (
     <>
       <h1>
-        Live spatial telemetry {synthetic && <span className="tag-synthetic">Synthetic data</span>}
+        {T.title} {synthetic && <span className="tag-synthetic">{t.common.synthetic}</span>}
       </h1>
-      <p className="subtitle">
-        Device <strong>{m.device.alias}</strong> · coordinate system {g.crs} · computed by PostgreSQL + PostGIS · updated{" "}
-        {utc(m.generated_at)}
+      <p className="subtitle">{T.subtitle(m.device.alias, g.crs, utc(m.generated_at))}</p>
+      <p className="small" style={{ margin: "0 0 8px" }}>
+        <a href="/email/">{T.emailLink}</a>
       </p>
 
       {!metrics.live && (
         <div className="banner" role="status">
-          The live service is unreachable — showing the last static results, saved {utc(metrics.snapshotAt)}.
+          {T.snapshotBanner(utc(metrics.snapshotAt))}
         </div>
       )}
       {metrics.live && offline && (
         <div className="banner" role="status">
-          Pi offline — no report for {ago(m.device.last_seen_at, now)}. Showing the latest data received (
-          {utc(m.device.last_seen_at)}).
+          {T.offlineBanner(ago(m.device.last_seen_at), utc(m.device.last_seen_at))}
         </div>
       )}
 
       <div className="controls">
-        <Segmented label="Window" options={WINDOWS} value={window} onChange={setWindow} format={(w) => WINDOW_LABEL[w]} />
-        <Segmented label="Geofence radius" options={RADII} value={radius} onChange={setRadius} format={(r) => `${r / 1000} km`} />
+        <Segmented label={T.window} options={WINDOWS} value={window} onChange={setWindow} format={(w) => WINDOW_LABEL[w]} />
+        <Segmented label={T.radius} options={RADII} value={radius} onChange={setRadius} format={(r) => `${r / 1000} km`} />
       </div>
 
-      <section className="tiles" aria-label="Current status">
+      <section className="tiles" aria-label={T.currentStatus}>
         <div className="tile">
-          <div className="label">Device</div>
+          <div className="label">{T.device}</div>
           <div className="value">{m.device.alias}</div>
           <div className="note">
             <span
@@ -174,72 +180,65 @@ export function Dashboard() {
                 background: offline ? "var(--critical)" : "var(--good)",
               }}
             />
-            {offline ? "offline" : "online"} · last seen {ago(m.device.last_seen_at, now)}
+            {offline ? T.offline : T.online} · {T.lastSeen(ago(m.device.last_seen_at))}
           </div>
         </div>
         <div className="tile">
-          <div className="label">Location sources</div>
+          <div className="label">{T.sources}</div>
           <div className="value">{g.sources.length}</div>
-          <div className="note">{g.sources.map((s) => SOURCE_LABEL[s.source]).join(" · ") || "none"}</div>
+          <div className="note">{g.sources.map((s) => SOURCE_LABEL[s.source]).join(" · ") || t.common.none}</div>
         </div>
         <div className="tile">
-          <div className="label">Distance from reference</div>
+          <div className="label">{T.distance}</div>
           <div className="value">{km(primary?.distance_km)}</div>
-          <div className="note">{primary ? SOURCE_LABEL[primary.source] : "no estimate"} · rounded to 0.1 km</div>
+          <div className="note">{primary ? SOURCE_LABEL[primary.source] : T.noEstimate} · {T.rounded}</div>
         </div>
         <div className="tile">
-          <div className="label">{radius / 1000} km geofence</div>
-          <div className="value">{primary?.inside == null ? "—" : primary.inside ? "INSIDE" : "OUTSIDE"}</div>
-          <div className="note">{primary ? CLASSIFICATION_LABEL[primary.classification] : "—"} (with uncertainty)</div>
+          <div className="label">{T.geofence(radius / 1000)}</div>
+          <div className="value">{primary?.inside == null ? "—" : primary.inside ? t.common.inside : t.common.outside}</div>
+          <div className="note">{primary ? CLASSIFICATION_LABEL[primary.classification] : "—"} {T.withUncertainty}</div>
         </div>
         <div className="tile">
-          <div className="label">Completeness ({WINDOW_LABEL[window]})</div>
+          <div className="label">{T.completeness(WINDOW_LABEL[window])}</div>
           <div className="value">{pct(completeness)}</div>
-          <div className="note">{totalN.toLocaleString("en-GB")} observations · expected one per 5 min per source</div>
+          <div className="note">{T.observations(totalN.toLocaleString("en-GB"))}</div>
         </div>
       </section>
 
       <div className="grid grid-2" style={{ marginTop: 16 }}>
         <section className="card" aria-labelledby="map-h">
-          <h2 id="map-h">Generalised location estimates</h2>
-          <p className="subtitle">
-            0.01° grid cells (≈{distance(m.privacy.grid_resolution_lat_m)}), 5-minute bins; circles show each provider’s
-            claimed accuracy for the latest estimate.
-          </p>
+          <h2 id="map-h">{T.mapTitle}</h2>
+          <p className="subtitle">{T.mapSubtitle(distance(m.privacy.grid_resolution_lat_m))}</p>
           <div className="legend">
             {g.sources.map((s) => (
               <span key={s.source}>
                 <span className="key" style={{ background: sourceColor(s.source), borderRadius: "50%" }} />
                 {SOURCE_LABEL[s.source]}
-                {s.accuracy_radius_m == null ? " (no accuracy radius)" : ` (±${distance(s.accuracy_radius_m)})`}
+                {s.accuracy_radius_m == null ? T.noRadius : ` (±${distance(s.accuracy_radius_m)})`}
               </span>
             ))}
           </div>
-          <LocationMap telemetry={telemetry.data} />
+          <LocationMap telemetry={telemetry.data} label={T.mapLabel} />
           {sharedCell && (
             <p className="muted small" style={{ margin: "8px 0 0" }}>
-              The latest estimates from both sources fall in the same 0.01° grid cell, so their points overlap: the
-              generalisation hides differences smaller than about 1 km.
+              {T.sharedCell}
             </p>
           )}
         </section>
 
         <section className="card" aria-labelledby="geofence-h">
-          <h2 id="geofence-h">Geofence status</h2>
-          <p className="subtitle">
-            <code>ST_DWithin</code> against the reference location; uncertainty from <code>ST_Buffer</code> ∩ geofence
-            in a local UTM projection.
-          </p>
+          <h2 id="geofence-h">{T.geofenceTitle}</h2>
+          <p className="subtitle">{T.geofenceSubtitle}</p>
           <GeofenceSchematic sources={g.sources} radiusM={radius} />
           <div className="table-scroll">
             <table className="data">
               <thead>
                 <tr>
-                  <th>Source</th>
-                  <th>Distance</th>
-                  <th>Point inside</th>
-                  <th>With uncertainty</th>
-                  <th>Observed (UTC)</th>
+                  <th>{t.common.source}</th>
+                  <th>{T.colDistance}</th>
+                  <th>{T.colPointInside}</th>
+                  <th>{T.colWithUncertainty}</th>
+                  <th>{T.colObserved}</th>
                 </tr>
               </thead>
               <tbody>
@@ -247,7 +246,7 @@ export function Dashboard() {
                   <tr key={s.source}>
                     <td>{SOURCE_LABEL[s.source]}</td>
                     <td>{km(s.distance_km)}</td>
-                    <td>{s.inside == null ? "—" : s.inside ? "yes" : "no"}</td>
+                    <td>{s.inside == null ? "—" : s.inside ? t.common.yes : t.common.no}</td>
                     <td>{CLASSIFICATION_LABEL[s.classification]}</td>
                     <td>{utc(s.observed_at).replace(" UTC", "")}</td>
                   </tr>
@@ -260,86 +259,77 @@ export function Dashboard() {
 
       <div className="grid grid-2" style={{ marginTop: 16 }}>
         <section className="card" aria-labelledby="error-h">
-          <h2 id="error-h">Location error by source</h2>
-          <p className="subtitle">
-            e = ST_Distance(estimate, reference), {WINDOW_LABEL[window].toLowerCase()} window. The reference is a public
-            landmark proxy, not the device’s exact position.
-          </p>
+          <h2 id="error-h">{T.errorTitle}</h2>
+          <p className="subtitle">{T.errorSubtitle(WINDOW_LABEL[window].toLowerCase())}</p>
           <ErrorBySource stats={m.error_by_source} />
         </section>
         <section className="card" aria-labelledby="daily-h">
-          <h2 id="daily-h">Median error per day</h2>
-          <p className="subtitle">From daily rollups, which are kept after raw rows are purged.</p>
+          <h2 id="daily-h">{T.dailyTitle}</h2>
+          <p className="subtitle">{T.dailySubtitle}</p>
           <DailyErrorChart rows={m.daily} />
         </section>
       </div>
 
       <section className="card" style={{ marginTop: 16 }} aria-labelledby="cls-h">
-        <h2 id="cls-h">Geofence classification accuracy</h2>
-        <p className="subtitle">Would a geofence decision made from the IP estimate match the decision for the reference location?</p>
+        <h2 id="cls-h">{T.clsTitle}</h2>
+        <p className="subtitle">{T.clsSubtitle}</p>
         <ConfusionTable gc={m.geofence_classification} />
       </section>
 
       <section className="card" style={{ marginTop: 16 }} aria-labelledby="bench-h">
         <h2 id="bench-h">
-          Spatial index benchmark <span className="tag-synthetic">Synthetic data</span>
+          {T.benchTitle} <span className="tag-synthetic">{t.common.synthetic}</span>
         </h2>
-        <p className="subtitle">
-          <code>EXPLAIN (ANALYZE)</code> of <code>ST_DWithin</code> on a geography column: GiST index vs sequential scan.
-        </p>
+        <p className="subtitle">{T.benchSubtitle}</p>
         <BenchmarkChart runs={m.benchmarks} />
       </section>
 
       <div className="grid grid-2" style={{ marginTop: 16 }}>
         <section className="card" aria-labelledby="storage-h">
-          <h2 id="storage-h">Storage budget</h2>
-          <p className="subtitle">Supabase Free plan: 500 MB. Capacity-driven retention instead of a fixed period.</p>
+          <h2 id="storage-h">{T.storageTitle}</h2>
+          <p className="subtitle">{T.storageSubtitle}</p>
           <StorageMeter s={m.storage} />
         </section>
         <section className="card" aria-labelledby="quality-h">
-          <h2 id="quality-h">Data quality and privacy</h2>
+          <h2 id="quality-h">{T.qualityTitle}</h2>
           <div className="table-scroll">
             <table className="data">
               <tbody>
                 {m.error_by_source.map((s) => (
                   <tr key={s.source}>
-                    <td>{SOURCE_LABEL[s.source]} ingest latency</td>
+                    <td>{T.ingestLatency(SOURCE_LABEL[s.source])}</td>
                     <td>
                       P50 {seconds(s.ingest_latency_p50_s)} · P95 {seconds(s.ingest_latency_p95_s)}
                     </td>
                   </tr>
                 ))}
                 <tr>
-                  <td>Distance between sources (median)</td>
-                  <td>
-                    {distance(m.source_comparison.distance_median_m)} over {m.source_comparison.pairs} pairs
-                  </td>
+                  <td>{T.sourceDistance}</td>
+                  <td>{T.overPairs(distance(m.source_comparison.distance_median_m), m.source_comparison.pairs)}</td>
                 </tr>
                 <tr>
-                  <td>Spatial events</td>
+                  <td>{T.events}</td>
                   <td>
                     {Object.entries(m.events)
-                      .map(([k, v]) => `${k.replace(/_/g, " ")}: ${v}`)
-                      .join(" · ") || "none"}
+                      .map(([k, v]) => `${T.eventName(k)}: ${v}`)
+                      .join(" · ") || t.common.none}
                   </td>
                 </tr>
                 <tr>
-                  <td>Public spatial resolution</td>
-                  <td>
-                    {m.privacy.grid_resolution_deg}° grid (≈{distance(m.privacy.grid_resolution_lat_m)})
-                  </td>
+                  <td>{T.spatialRes}</td>
+                  <td>{T.gridRes(m.privacy.grid_resolution_deg, distance(m.privacy.grid_resolution_lat_m))}</td>
                 </tr>
                 <tr>
-                  <td>Public distance resolution</td>
+                  <td>{T.distanceRes}</td>
                   <td>{distance(m.privacy.distance_resolution_m)}</td>
                 </tr>
                 <tr>
-                  <td>Public time resolution</td>
+                  <td>{T.timeRes}</td>
                   <td>{m.privacy.time_resolution}</td>
                 </tr>
                 <tr>
-                  <td>Stored about the device’s IP address</td>
-                  <td>nothing</td>
+                  <td>{T.ipStored}</td>
+                  <td>{T.nothing}</td>
                 </tr>
               </tbody>
             </table>

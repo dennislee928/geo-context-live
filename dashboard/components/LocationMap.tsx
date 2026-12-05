@@ -62,7 +62,7 @@ function slotColor(colors: string[]) {
   return ["match", ["get", "slot"], 1, colors[0], 2, colors[1], 3, colors[2], colors[3]] as unknown as string;
 }
 
-export default function LocationMap({ telemetry }: { telemetry: Telemetry }) {
+export default function LocationMap({ telemetry, label }: { telemetry: Telemetry; label: string }) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibreMap | null>(null);
 
@@ -151,7 +151,7 @@ export default function LocationMap({ telemetry }: { telemetry: Telemetry }) {
       ref={container}
       className="map"
       role="region"
-      aria-label="Map of generalised location estimates and their uncertainty circles"
+      aria-label={label}
     />
   );
 }

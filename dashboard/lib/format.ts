@@ -76,6 +76,12 @@ export function utc(iso: string | null | undefined): string {
   return `${d.toISOString().slice(0, 16).replace("T", " ")} UTC`;
 }
 
+/** Seconds elapsed since `iso`, or null when there is no timestamp. */
+export function secondsSince(iso: string | null | undefined, now = Date.now()): number | null {
+  if (!iso) return null;
+  return Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000));
+}
+
 export function ago(iso: string | null | undefined, now = Date.now()): string {
   if (!iso) return "never";
   const s = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000));

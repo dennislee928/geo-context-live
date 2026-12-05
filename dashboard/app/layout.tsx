@@ -1,6 +1,9 @@
-import type { Metadata } from "next";
-import Link from "next/link";
+import type { Metadata, Viewport } from "next";
+import { SiteFooter, SiteHeader } from "@/components/SiteChrome";
+import { LangProvider } from "@/lib/i18n";
 import "./globals.css";
+
+export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 
 export const metadata: Metadata = {
   title: {
@@ -17,22 +20,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en">
       <body>
-        <header className="site-header">
-          <Link href="/" className="brand">
-            GeoContext Live
-          </Link>
-          <nav aria-label="Main">
-            <Link href="/dashboard/">Dashboard</Link>
-            <Link href="/methodology/">Methodology</Link>
-            <Link href="/email/">Email embed</Link>
-            <a href="https://github.com/dennislee928/geo-context-live">GitHub</a>
-          </nav>
-        </header>
-        {children}
-        <footer className="site-footer">
-          Location estimates are generalised to a 0.01° grid and 5-minute bins before they leave the database. This site
-          sets no cookies, runs no analytics and never asks for your location.
-        </footer>
+        <LangProvider>
+          <SiteHeader />
+          {children}
+          <SiteFooter />
+        </LangProvider>
       </body>
     </html>
   );

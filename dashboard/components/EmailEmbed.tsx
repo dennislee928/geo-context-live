@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { FUNCTIONS_URL } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://gis.dennisleehappy.org";
 const IMAGE_BASE = `${FUNCTIONS_URL}/embed-image`;
@@ -16,6 +17,7 @@ interface Rating {
   effect: string;
   advice: [Level, string];
 }
+
 
 function imageUrl(kind: "png" | "gif", theme: Theme, w: number): string {
   const q = new URLSearchParams();
@@ -66,20 +68,23 @@ function useCopy() {
 const LEVEL_COLOR: Record<Level, string> = { high: "var(--good)", mid: "var(--warning)", low: "var(--critical)" };
 
 function RatingRow({ r }: { r: Rating }) {
+  const t = useT().email;
   return (
     <div className="legend" style={{ gap: "6px 18px" }}>
       <span>
         <span aria-hidden="true" style={{ color: LEVEL_COLOR[r.compatibility[0]] }}>
           ●{" "}
         </span>
-        Email 相容性：{r.compatibility[1]}
+        {t.compat}: {r.compatibility[1]}
       </span>
-      <span>呈現效果：{r.effect}</span>
+      <span>
+        {t.effect}: {r.effect}
+      </span>
       <span>
         <span aria-hidden="true" style={{ color: LEVEL_COLOR[r.advice[0]] }}>
           ●{" "}
         </span>
-        建議：<strong style={{ color: "var(--text)" }}>{r.advice[1]}</strong>
+        {t.advice}: <strong style={{ color: "var(--text)" }}>{r.advice[1]}</strong>
       </span>
     </div>
   );
@@ -110,11 +115,14 @@ function Card({
       <RatingRow r={rating} />
       {warning && (
         <div className="banner" role="note" style={{ borderLeft: "4px solid var(--critical)" }}>
+          <span aria-hidden="true" style={{ color: "var(--critical)", marginRight: 6 }}>
+            ▲
+          </span>
           {warning}
         </div>
       )}
       <p className="subtitle">{note}</p>
-      <div className="grid grid-2" style={{ alignItems: "start" }}>
+      <div className="grid grid-2 embed-card" style={{ alignItems: "start" }}>
         <div style={{ minWidth: 0 }}>{preview}</div>
         <div style={{ minWidth: 0 }}>
           <pre
@@ -157,6 +165,8 @@ const secondaryStyle: React.CSSProperties = {
 };
 
 export function EmailEmbed() {
+  const T = useT().email;
+  const L = T.level;
   const [theme, setTheme] = useState<Theme>("light");
   const [width, setWidth] = useState<number>(600);
   const [target, setTarget] = useState(`${SITE_URL}/dashboard/`);
@@ -170,7 +180,7 @@ export function EmailEmbed() {
   const clickable = `<a href="${escapeAttr(safeTarget)}">${pngTag}</a>`;
   const gifTag = `<a href="${escapeAttr(safeTarget)}">${imgTag(gif, width)}</a>`;
   const iframe = `<iframe src="${SITE_URL}/embed/" width="${width}" height="${Math.round(width * 0.625)}" style="border:0" title="GeoContext Live" loading="lazy"></iframe>`;
-  const label = (id: string, text: string) => (copied === id ? "Copied ✓" : text);
+  const label = (id: string, text: string) => (copied === id ? T.copied : text);
 
   const download = async () => {
     setDownloadError(null);
@@ -203,35 +213,28 @@ export function EmailEmbed() {
   return (
     <>
       <p className="small" style={{ margin: "0 0 4px" }}>
-        <a href="/dashboard/">← Dashboard</a>
+        <a href="/dashboard/">{T.back}</a>
       </p>
-      <h1>Email embed</h1>
-      <p className="subtitle">
-        Five ways to show the live dashboard in an email or web page. The images are drawn by a Supabase Edge Function
-        from the latest PostGIS results each time they are requested (cached for 60 s).
-      </p>
+      <h1>{T.title}</h1>
+      <p className="subtitle">{T.subtitle}</p>
       <div className="banner" role="note">
-        寄給教授（例如 Dr Wu）建議使用 <strong>可點擊的 Dashboard PNG</strong>：相容性最高，點擊即開啟即時 Dashboard。
-        若不想依賴即時服務，改用第一張卡片的「Download PNG」把當下的圖片存檔後插入信件。
+        {T.recommend}
       </div>
-      <p className="muted small">
-        Privacy: every recipient gets exactly the same image URL, the server does not log image requests, and no cookie is
-        set, so the image cannot tell anyone whether or when an email was opened.
-      </p>
+      <p className="muted small">{T.privacy}</p>
 
       <div className="controls">
-        <div role="group" aria-label="Theme">
-          <span className="control-label">Theme</span>
+        <div role="group" aria-label={T.theme}>
+          <span className="control-label">{T.theme}</span>
           <span className="segmented">
             {(["light", "dark"] as const).map((t) => (
               <button key={t} type="button" aria-pressed={theme === t} onClick={() => setTheme(t)}>
-                {t}
+                {T.themes[t]}
               </button>
             ))}
           </span>
         </div>
-        <div role="group" aria-label="Width">
-          <span className="control-label">Width</span>
+        <div role="group" aria-label={T.width}>
+          <span className="control-label">{T.width}</span>
           <span className="segmented">
             {WIDTHS.map((w) => (
               <button key={w} type="button" aria-pressed={width === w} onClick={() => setWidth(w)}>
@@ -240,14 +243,15 @@ export function EmailEmbed() {
             ))}
           </span>
         </div>
-        <label style={{ display: "flex", alignItems: "center", gap: 6, flex: "1 1 320px" }}>
-          <span className="control-label">Click target</span>
+        <label className="control-field" style={{ display: "flex", alignItems: "center", gap: 6, flex: "1 1 320px", minWidth: 0 }}>
+          <span className="control-label">{T.target}</span>
           <input
             type="url"
             value={target}
             onChange={(e) => setTarget(e.target.value)}
             style={{
               flex: 1,
+              minWidth: 0,
               font: "inherit",
               fontSize: 13,
               padding: "5px 8px",
@@ -263,41 +267,41 @@ export function EmailEmbed() {
 
       <Card
         id="static"
-        title="1. 靜態 Dashboard PNG"
-        rating={{ compatibility: ["high", "高"], effect: "高", advice: ["high", "首選"] }}
-        note="Download the image as it is right now and insert it into the email (Gmail: Insert photo → Upload). It never changes after sending and needs no server."
+        title={T.cards.static.title}
+        rating={{ compatibility: ["high", L.high], effect: L.high, advice: ["high", T.cards.static.advice] }}
+        note={T.cards.static.note}
         preview={preview(png, false)}
         code={pngTag}
         actions={
           <>
             <button type="button" style={buttonStyle} onClick={download}>
-              Download PNG
+              {T.download}
             </button>
             <button type="button" style={secondaryStyle} onClick={() => copyRich("static", pngTag, png)}>
-              {label("static", "Copy for Gmail/Outlook")}
+              {label("static", T.copyRich)}
             </button>
             <button type="button" style={secondaryStyle} onClick={() => copyText("static-code", pngTag)}>
-              {label("static-code", "Copy code")}
+              {label("static-code", T.copyCode)}
             </button>
-            {downloadError && <span className="small" style={{ color: "var(--critical)" }}>Download failed: {downloadError}</span>}
+            {downloadError && <span className="small" style={{ color: "var(--critical)" }}>{T.downloadFailed(downloadError)}</span>}
           </>
         }
       />
 
       <Card
         id="clickable"
-        title="2. 可點擊的 Dashboard PNG"
-        rating={{ compatibility: ["high", "高"], effect: "非常高", advice: ["high", "首選（建議寄給教授的形式）"] }}
-        note="The live image wrapped in a link: the recipient sees the current results and one click opens the dashboard."
+        title={T.cards.clickable.title}
+        rating={{ compatibility: ["high", L.high], effect: L.veryHigh, advice: ["high", T.cards.clickable.advice] }}
+        note={T.cards.clickable.note}
         preview={preview(png, true)}
         code={clickable}
         actions={
           <>
             <button type="button" style={buttonStyle} onClick={() => copyRich("clickable", clickable, safeTarget)}>
-              {label("clickable", "Copy for Gmail/Outlook")}
+              {label("clickable", T.copyRich)}
             </button>
             <button type="button" style={secondaryStyle} onClick={() => copyText("clickable-code", clickable)}>
-              {label("clickable-code", "Copy code")}
+              {label("clickable-code", T.copyCode)}
             </button>
           </>
         }
@@ -305,18 +309,18 @@ export function EmailEmbed() {
 
       <Card
         id="gif"
-        title="3. Animated GIF"
-        rating={{ compatibility: ["mid", "中高"], effect: "高", advice: ["mid", "選用"] }}
-        note="The uncertainty circles and storage bar grow into place, then hold. Outlook for Windows (desktop) shows only the first frame, which is drawn complete."
+        title={T.cards.gif.title}
+        rating={{ compatibility: ["mid", L.midHigh], effect: L.high, advice: ["mid", T.cards.gif.advice] }}
+        note={T.cards.gif.note}
         preview={preview(gif, true)}
         code={gifTag}
         actions={
           <>
             <button type="button" style={buttonStyle} onClick={() => copyRich("gif", gifTag, safeTarget)}>
-              {label("gif", "Copy for Gmail/Outlook")}
+              {label("gif", T.copyRich)}
             </button>
             <button type="button" style={secondaryStyle} onClick={() => copyText("gif-code", gifTag)}>
-              {label("gif-code", "Copy code")}
+              {label("gif-code", T.copyCode)}
             </button>
           </>
         }
@@ -324,16 +328,9 @@ export function EmailEmbed() {
 
       <Card
         id="api"
-        title="4. Remote Dynamic Image API"
-        rating={{ compatibility: ["mid", "中"], effect: "高，但受快取影響", advice: ["mid", "次選"] }}
-        note={
-          <>
-            The raw image URLs, for any tool that takes an image link. Parameters: <code>theme=light|dark</code>,{" "}
-            <code>w=400…900</code>, and an optional <code>v=…</code> to force a fresh copy past a cache. Gmail and
-            Outlook fetch remote images through their own proxies and may keep a copy for hours, so the image a
-            recipient sees can be older than the dashboard.
-          </>
-        }
+        title={T.cards.api.title}
+        rating={{ compatibility: ["mid", L.mid], effect: L.highCached, advice: ["mid", T.cards.api.advice] }}
+        note={T.cards.api.note}
         preview={
           <table className="data">
             <tbody>
@@ -346,13 +343,13 @@ export function EmailEmbed() {
                 <td style={{ whiteSpace: "normal", wordBreak: "break-all", textAlign: "left" }}>{gif}</td>
               </tr>
               <tr>
-                <td>Size</td>
+                <td>{T.size}</td>
                 <td style={{ textAlign: "left" }}>
                   {width} × {Math.round(width * 0.625)} px
                 </td>
               </tr>
               <tr>
-                <td>Cache</td>
+                <td>{T.cache}</td>
                 <td style={{ textAlign: "left" }}>public, max-age=60</td>
               </tr>
             </tbody>
@@ -362,10 +359,10 @@ export function EmailEmbed() {
         actions={
           <>
             <button type="button" style={buttonStyle} onClick={() => copyText("api-png", png)}>
-              {label("api-png", "Copy PNG URL")}
+              {label("api-png", T.copyPngUrl)}
             </button>
             <button type="button" style={secondaryStyle} onClick={() => copyText("api-gif", gif)}>
-              {label("api-gif", "Copy GIF URL")}
+              {label("api-gif", T.copyGifUrl)}
             </button>
           </>
         }
@@ -373,24 +370,24 @@ export function EmailEmbed() {
 
       <Card
         id="iframe"
-        title="5. iframe／JavaScript"
-        rating={{ compatibility: ["low", "極低"], effect: "理論上高", advice: ["low", "僅限網頁"] }}
-        warning={<strong>Email 用戶端會移除 iframe 與 JavaScript，這個方式只適用於網頁（例如個人網站、作品集）。</strong>}
-        note="A self-refreshing page (every 60 s, no JavaScript) that other websites may frame. Every other page of this site refuses to be framed."
+        title={T.cards.iframe.title}
+        rating={{ compatibility: ["low", L.low], effect: L.theory, advice: ["low", T.cards.iframe.advice] }}
+        warning={<strong>{T.cards.iframe.warning}</strong>}
+        note={T.cards.iframe.note}
         preview={
           <iframe
             src="/embed/"
-            title="GeoContext Live embed preview"
+            title={T.cards.iframe.previewTitle}
             width={width}
             height={Math.round(width * 0.625)}
-            style={{ border: 0, maxWidth: "100%", display: "block" }}
+            style={{ border: 0, display: "block", width: "100%", maxWidth: width, height: "auto", aspectRatio: "8 / 5" }}
             loading="lazy"
           />
         }
         code={iframe}
         actions={
           <button type="button" style={buttonStyle} onClick={() => copyText("iframe", iframe)}>
-            {label("iframe", "Copy code")}
+            {label("iframe", T.copyCode)}
           </button>
         }
       />

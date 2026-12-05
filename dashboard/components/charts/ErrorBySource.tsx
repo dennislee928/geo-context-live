@@ -1,6 +1,7 @@
 "use client";
 
 import type { ErrorStats } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 import { SOURCE_LABEL, distance, pct, sourceColor } from "@/lib/format";
 import { Tooltip, useTooltip } from "./Tooltip";
 
@@ -12,8 +13,10 @@ const RIGHT = 56;
 /** Median error as a bar with the P95 as a whisker, one row per source. */
 export function ErrorBySource({ stats }: { stats: ErrorStats[] }) {
   const { tip, show, hide } = useTooltip();
+  const t = useT();
+  const E = t.errorChart;
   const rows = stats.filter((s) => s.median_m != null);
-  if (rows.length === 0) return <p className="muted small">No observations with a reference location in this window.</p>;
+  if (rows.length === 0) return <p className="muted small">{E.empty}</p>;
 
   const H = rows.length * ROW + 28;
   const max = niceMax(Math.max(...rows.map((r) => r.p95_m ?? r.median_m ?? 0)));
@@ -21,7 +24,7 @@ export function ErrorBySource({ stats }: { stats: ErrorStats[] }) {
   const ticks = [0, max / 4, max / 2, (3 * max) / 4, max];
 
   return (
-    <div className="chart">
+    <div className="chart chart-narrow">
       <div className="legend" aria-hidden="true">
         {rows.map((r) => (
           <span key={r.source}>
@@ -29,9 +32,9 @@ export function ErrorBySource({ stats }: { stats: ErrorStats[] }) {
             {SOURCE_LABEL[r.source]}
           </span>
         ))}
-        <span>bar = median · whisker = P95</span>
+        <span>{E.key}</span>
       </div>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Location error by source: median and 95th percentile, in metres">
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={E.label}>
         {ticks.map((t) => (
           <g key={t}>
             <line x1={x(t)} x2={x(t)} y1={4} y2={H - 22} stroke="var(--grid)" strokeWidth={1} />
@@ -56,7 +59,7 @@ export function ErrorBySource({ stats }: { stats: ErrorStats[] }) {
                     <>
                       <strong>{SOURCE_LABEL[r.source]}</strong>
                       <br />
-                      median {distance(r.median_m)} · mean {distance(r.mean_m)}
+                      {E.tipMedian} {distance(r.median_m)} · {E.tipMean} {distance(r.mean_m)}
                       <br />
                       P95 {distance(r.p95_m)} · σ {distance(r.std_m)} · n = {r.n_with_reference}
                     </>
@@ -67,7 +70,7 @@ export function ErrorBySource({ stats }: { stats: ErrorStats[] }) {
             >
               <rect x={0} y={cy - ROW / 2} width={W} height={ROW} fill="transparent" />
               <text x={LEFT - 10} y={cy + 4} textAnchor="end" className="label-strong">
-                {SOURCE_LABEL[r.source]}
+                {SOURCE_LABEL[r.source].split(" ")[0]}
               </text>
               <line x1={x(med)} x2={x(p95)} y1={cy} y2={cy} stroke={sourceColor(r.source)} strokeWidth={2} />
               <line x1={x(p95)} x2={x(p95)} y1={cy - 6} y2={cy + 6} stroke={sourceColor(r.source)} strokeWidth={2} />
@@ -88,18 +91,18 @@ export function ErrorBySource({ stats }: { stats: ErrorStats[] }) {
       </svg>
       <Tooltip tip={tip} width={W} height={H} />
       <details className="data-table">
-        <summary>Show as table</summary>
+        <summary>{t.common.showTable}</summary>
         <div className="table-scroll">
           <table className="data">
             <thead>
               <tr>
-                <th>Source</th>
+                <th>{t.common.source}</th>
                 <th>n</th>
-                <th>Median</th>
-                <th>Mean</th>
+                <th>{t.common.median}</th>
+                <th>{t.common.mean}</th>
                 <th>P95</th>
                 <th>σ</th>
-                <th>Within claimed radius</th>
+                <th>{E.within}</th>
               </tr>
             </thead>
             <tbody>
@@ -111,7 +114,7 @@ export function ErrorBySource({ stats }: { stats: ErrorStats[] }) {
                   <td>{distance(r.mean_m)}</td>
                   <td>{distance(r.p95_m)}</td>
                   <td>{distance(r.std_m)}</td>
-                  <td>{r.accuracy_coverage == null ? "no radius given" : pct(r.accuracy_coverage)}</td>
+                  <td>{r.accuracy_coverage == null ? E.noRadius : pct(r.accuracy_coverage)}</td>
                 </tr>
               ))}
             </tbody>

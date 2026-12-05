@@ -1,6 +1,7 @@
 "use client";
 
 import type { DailyRow, Source } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 import { SOURCE_LABEL, distance, pct, sourceColor } from "@/lib/format";
 import { niceMax } from "./ErrorBySource";
 import { Tooltip, useTooltip } from "./Tooltip";
@@ -12,14 +13,14 @@ const PAD = { left: 52, right: 96, top: 10, bottom: 26 };
 /** Median error per UTC day and source, from the daily rollups (kept after raw data is purged). */
 export function DailyErrorChart({ rows }: { rows: DailyRow[] }) {
   const { tip, show, hide } = useTooltip();
+  const t = useT();
+  const D = t.dailyChart;
   const days = [...new Set(rows.map((r) => r.day))].sort();
   const sources = [...new Set(rows.map((r) => r.source))] as Source[];
 
   if (days.length < 2) {
     return (
-      <p className="muted small">
-        Daily statistics appear once at least two full UTC days have been recorded ({days.length} so far).
-      </p>
+      <p className="muted small">{D.tooFew(days.length)}</p>
     );
   }
 
@@ -31,7 +32,7 @@ export function DailyErrorChart({ rows }: { rows: DailyRow[] }) {
   const xLabelEvery = Math.ceil(days.length / 6);
 
   return (
-    <div className="chart">
+    <div className="chart chart-narrow">
       <div className="legend" aria-hidden="true">
         {sources.map((s) => (
           <span key={s}>
@@ -43,7 +44,7 @@ export function DailyErrorChart({ rows }: { rows: DailyRow[] }) {
       <svg
         viewBox={`0 0 ${W} ${H}`}
         role="img"
-        aria-label="Median location error per day, by source"
+        aria-label={D.label}
         onMouseLeave={hide}
         onMouseMove={(e) => {
           const box = e.currentTarget.getBoundingClientRect();
@@ -61,7 +62,7 @@ export function DailyErrorChart({ rows }: { rows: DailyRow[] }) {
                   const r = byKey.get(`${s}|${day}`);
                   return (
                     <div key={s}>
-                      {SOURCE_LABEL[s]}: median {distance(r?.median_m)} · {r ? `${r.n}/${r.expected_n} reports` : "no data"}
+                      {SOURCE_LABEL[s]}: {t.errorChart.tipMedian} {distance(r?.median_m)} · {r ? D.tipReports(r.n, r.expected_n) : D.noData}
                     </div>
                   );
                 })}
@@ -114,16 +115,16 @@ export function DailyErrorChart({ rows }: { rows: DailyRow[] }) {
       </svg>
       <Tooltip tip={tip} width={W} height={H} />
       <details className="data-table">
-        <summary>Show as table</summary>
+        <summary>{t.common.showTable}</summary>
         <div className="table-scroll">
           <table className="data">
             <thead>
               <tr>
-                <th>Day (UTC)</th>
-                <th>Source</th>
-                <th>Reports</th>
-                <th>Completeness</th>
-                <th>Median</th>
+                <th>{D.day}</th>
+                <th>{t.common.source}</th>
+                <th>{D.reports}</th>
+                <th>{D.completeness}</th>
+                <th>{t.common.median}</th>
                 <th>P95</th>
               </tr>
             </thead>

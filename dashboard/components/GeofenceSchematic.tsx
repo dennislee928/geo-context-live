@@ -1,3 +1,6 @@
+"use client";
+
+import { useT } from "@/lib/i18n";
 import { RADII, type SourceStatus } from "@/lib/api";
 import { SOURCE_LABEL, km, sourceColor } from "@/lib/format";
 
@@ -14,13 +17,14 @@ const BEARING: Record<string, number> = { "ip:maxmind-geolite2": -40, "ip:ipapi"
 export function GeofenceSchematic({ sources, radiusM }: { sources: SourceStatus[]; radiusM: number }) {
   const maxKm = Math.max(10, ...sources.map((s) => (s.distance_km ?? 0) + (s.accuracy_radius_m ?? 0) / 1000)) * 1.08;
   const scale = (C - 8) / maxKm;
+  const t = useT().schematic;
 
   return (
     <div className="chart">
       <svg
         viewBox={`0 0 ${SIZE} ${SIZE}`}
         role="img"
-        aria-label={`Schematic: distances of the latest estimates from the reference location, with the ${radiusM / 1000} km geofence highlighted`}
+        aria-label={t.label(radiusM / 1000)}
         style={{ maxWidth: 340, margin: "0 auto" }}
       >
         {RADII.map((r) => {
@@ -44,7 +48,7 @@ export function GeofenceSchematic({ sources, radiusM }: { sources: SourceStatus[
         })}
         <circle cx={C} cy={C} r={4} fill="var(--text)" />
         <text x={C + 8} y={C + 4}>
-          reference
+          {t.reference}
         </text>
         {sources.map((s) => {
           if (s.distance_km == null) return null;
@@ -68,9 +72,7 @@ export function GeofenceSchematic({ sources, radiusM }: { sources: SourceStatus[
         })}
       </svg>
       <p className="muted small">
-        Distances are computed by PostGIS (<code>ST_Distance</code> on geography) and rounded to 0.1 km. Directions are
-        illustrative: the reference location is never published. A dashed ring means the provider gave no accuracy
-        radius.
+        {t.note}
       </p>
     </div>
   );

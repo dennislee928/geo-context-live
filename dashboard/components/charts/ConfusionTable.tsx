@@ -1,3 +1,6 @@
+"use client";
+
+import { useT } from "@/lib/i18n";
 import { confusionBySource, type GeofenceClassification, type Source } from "@/lib/api";
 import { SOURCE_LABEL, distance, pct } from "@/lib/format";
 
@@ -6,8 +9,10 @@ import { SOURCE_LABEL, distance, pct } from "@/lib/format";
  * evaluated over a grid of geofence centres and radii (see the design note).
  */
 export function ConfusionTable({ gc }: { gc: GeofenceClassification }) {
+  const t = useT();
+  const C = t.confusion;
   const entries = confusionBySource(gc);
-  if (entries.length === 0) return <p className="muted small">No classified observations in this window.</p>;
+  if (entries.length === 0) return <p className="muted small">{C.empty}</p>;
   const radii = gc.design.radii_m;
 
   return (
@@ -16,11 +21,11 @@ export function ConfusionTable({ gc }: { gc: GeofenceClassification }) {
         <table className="data">
           <thead>
             <tr>
-              <th>Source</th>
-              <th>Radius</th>
-              <th>Accuracy</th>
-              <th>Precision</th>
-              <th>Recall</th>
+              <th>{t.common.source}</th>
+              <th>{t.common.radius}</th>
+              <th>{C.accuracy}</th>
+              <th>{C.precision}</th>
+              <th>{C.recall}</th>
               <th>TP</th>
               <th>FP</th>
               <th>TN</th>
@@ -32,7 +37,7 @@ export function ConfusionTable({ gc }: { gc: GeofenceClassification }) {
               radii.map((r) => {
                 const c = byRadius[String(r)];
                 if (!c) return null;
-                const name = source === "all_sources" ? "All sources" : SOURCE_LABEL[source as Source] ?? source;
+                const name = source === "all_sources" ? t.common.allSources : SOURCE_LABEL[source as Source] ?? source;
                 return (
                   <tr key={`${source}-${r}`}>
                     <td>{name}</td>
@@ -52,9 +57,10 @@ export function ConfusionTable({ gc }: { gc: GeofenceClassification }) {
         </table>
       </div>
       <p className="muted small">
-        Each observation is tested against {gc.design.center_offsets_m.length * gc.design.bearings_deg.length - (gc.design.bearings_deg.length - 1)}{" "}
-        geofence centres placed {gc.design.center_offsets_m.map((o) => distance(o)).join(", ")} from the reference
-        location; “inside” for the reference location is the ground truth.
+        {C.design(
+          gc.design.center_offsets_m.length * gc.design.bearings_deg.length - (gc.design.bearings_deg.length - 1),
+          gc.design.center_offsets_m.map((o) => distance(o)).join(", "),
+        )}
       </p>
     </div>
   );
