@@ -2,5 +2,36 @@
 name = "geocontext-agent"
 version = "0.1.0"
 edition = "2024"
+description = "Raspberry Pi agent for GeoContext Live: reports IP-derived location estimates, signed with a device Ed25519 key"
+license = "MIT"
+publish = false
 
 [dependencies]
+anyhow = "1"
+base64 = "0.23"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std", "serde"] }
+clap = { version = "4", features = ["derive"] }
+ed25519-dalek = "3"
+getrandom = "0.4"
+hex = "0.4"
+maxminddb = { version = "0.33", features = ["mmap"] }
+# Pure-Rust TLS (ring) so the armv7 cross build needs no C crypto toolchain.
+reqwest = { version = "0.13", default-features = false, features = ["json", "rustls-no-provider"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11"
+tokio = { version = "1", features = ["rt", "macros", "time", "signal", "fs"] }
+toml = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "env-filter", "ansi"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
