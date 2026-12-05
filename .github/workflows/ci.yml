@@ -58,15 +58,15 @@ jobs:
         with:
           deno-version: v2.x
       - name: Lint, type-check and test
-        working-directory: supabase/functions
         run: |
-          if compgen -G "*/index.ts" > /dev/null || [ -d _shared ]; then
-            deno lint
-            deno check **/*.ts
-            deno test --allow-env --allow-read
-          else
+          if [ ! -d supabase/functions ]; then
             echo "No functions yet"
+            exit 0
           fi
+          cd supabase/functions
+          deno lint
+          deno check **/*.ts
+          deno test --allow-env --allow-read
 
   dashboard:
     name: Dashboard (Next.js)
@@ -82,6 +82,7 @@ jobs:
           cache: npm
           cache-dependency-path: dashboard/package-lock.json
       - run: npm ci
+      - run: npx next typegen
       - run: npx tsc --noEmit
       - run: npm run lint
       - run: npm run build
