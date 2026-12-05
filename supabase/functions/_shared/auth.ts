@@ -5,15 +5,17 @@
 //
 //   canonical = METHOD \n FUNCTION \n TIMESTAMP \n NONCE \n hex(SHA-256(body))
 //
-// Headers: X-Device-Id (uuid), X-Timestamp (unix seconds), X-Nonce (32 hex
-// chars), X-Signature (base64 Ed25519 signature of the canonical string).
-// A request is accepted only if the device is active, the timestamp is within
-// 5 minutes, the signature verifies and the nonce has never been used.
+// Headers: X-Device-Key (the device's Ed25519 public key, 64 hex chars),
+// X-Timestamp (unix seconds), X-Nonce (32 hex chars), X-Signature (base64
+// Ed25519 signature of the canonical string). The public key is the device's
+// identity: a request is accepted only if that key is registered to an active
+// device, the timestamp is within 5 minutes, the signature verifies and the
+// nonce has never been used.
 import { HttpError } from "./http.ts";
 
 export const MAX_CLOCK_SKEW_S = 300;
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const PUBLIC_KEY = /^[0-9a-f]{64}$/;
 const NONCE = /^[0-9a-f]{32}$/;
 const TIMESTAMP = /^\d{1,12}$/;
 
@@ -68,7 +70,7 @@ export async function verifyEd25519(
 }
 
 export interface SignedHeaders {
-  deviceId: string;
+  publicKeyHex: string;
   timestamp: string;
   nonce: string;
   signature: string;
@@ -76,21 +78,21 @@ export interface SignedHeaders {
 
 /** Parses and format-checks the signature headers (no I/O). */
 export function parseSignedHeaders(req: Request, nowS = Math.floor(Date.now() / 1000)): SignedHeaders {
-  const deviceId = req.headers.get("x-device-id") ?? "";
+  const publicKeyHex = (req.headers.get("x-device-key") ?? "").toLowerCase();
   const timestamp = req.headers.get("x-timestamp") ?? "";
   const nonce = req.headers.get("x-nonce") ?? "";
   const signature = req.headers.get("x-signature") ?? "";
-  if (!UUID.test(deviceId) || !TIMESTAMP.test(timestamp) || !NONCE.test(nonce) || signature === "") {
+  if (!PUBLIC_KEY.test(publicKeyHex) || !TIMESTAMP.test(timestamp) || !NONCE.test(nonce) || signature === "") {
     throw new HttpError(401, "unauthorized", "missing or malformed signature headers");
   }
   if (Math.abs(nowS - Number(timestamp)) > MAX_CLOCK_SKEW_S) {
     throw new HttpError(401, "unauthorized", "timestamp outside the allowed window");
   }
-  return { deviceId, timestamp, nonce, signature };
+  return { publicKeyHex, timestamp, nonce, signature };
 }
 
-/** Looks up an active device's public key; null if unknown or inactive. */
-export type KeyLookup = (deviceId: string) => Promise<Uint8Array<ArrayBuffer> | null>;
+/** Finds the active device registered with a public key; null if none. */
+export type DeviceLookup = (publicKeyHex: string) => Promise<string | null>;
 /** Records a nonce; returns false if it was already used (replay). */
 export type NonceStore = (deviceId: string, nonce: string) => Promise<boolean>;
 
@@ -99,20 +101,20 @@ export async function authenticateDevice(
   req: Request,
   fn: string,
   body: string,
-  deps: { lookupKey: KeyLookup; storeNonce: NonceStore; nowS?: number },
+  deps: { lookupDevice: DeviceLookup; storeNonce: NonceStore; nowS?: number },
 ): Promise<string> {
   const h = parseSignedHeaders(req, deps.nowS);
-  const key = await deps.lookupKey(h.deviceId);
-  if (!key) throw new HttpError(401, "unauthorized", "unknown or inactive device");
   const canonical = canonicalString(req.method, fn, h.timestamp, h.nonce, await sha256Hex(body));
-  if (!(await verifyEd25519(key, canonical, h.signature))) {
+  if (!(await verifyEd25519(fromHex(h.publicKeyHex), canonical, h.signature))) {
     throw new HttpError(401, "unauthorized", "invalid signature");
   }
+  const deviceId = await deps.lookupDevice(h.publicKeyHex);
+  if (!deviceId) throw new HttpError(401, "unauthorized", "unknown or inactive device");
   // Only after the signature is valid, so unauthenticated callers cannot fill the table.
-  if (!(await deps.storeNonce(h.deviceId, h.nonce))) {
+  if (!(await deps.storeNonce(deviceId, h.nonce))) {
     throw new HttpError(409, "replay", "nonce already used");
   }
-  return h.deviceId;
+  return deviceId;
 }
 
 /** Constant-time comparison of the admin bearer token. */

@@ -3,7 +3,7 @@ import {
   authenticateDevice,
   canonicalString,
   fromHex,
-  type KeyLookup,
+  type DeviceLookup,
   type NonceStore,
   sha256Hex,
   timingSafeEqual,
@@ -22,7 +22,7 @@ function signedRequest(overrides: Record<string, string> = {}): Request {
   return new Request("http://localhost/ingest-location", {
     method: "POST",
     headers: {
-      "x-device-id": DEVICE,
+      "x-device-key": vector.public_key_hex,
       "x-timestamp": vector.timestamp,
       "x-nonce": vector.nonce,
       "x-signature": vector.signature_base64,
@@ -32,9 +32,12 @@ function signedRequest(overrides: Record<string, string> = {}): Request {
   });
 }
 
-function deps(used = new Set<string>()): { lookupKey: KeyLookup; storeNonce: NonceStore; nowS: number } {
+function deps(
+  used = new Set<string>(),
+  registered = true,
+): { lookupDevice: DeviceLookup; storeNonce: NonceStore; nowS: number } {
   return {
-    lookupKey: (id) => Promise.resolve(id === DEVICE ? fromHex(vector.public_key_hex) : null),
+    lookupDevice: (hex) => Promise.resolve(registered && hex === vector.public_key_hex ? DEVICE : null),
     storeNonce: (id, nonce) => {
       const k = `${id}/${nonce}`;
       if (used.has(k)) return Promise.resolve(false);
@@ -103,16 +106,22 @@ Deno.test("timestamps outside 5 minutes are rejected", async () => {
 });
 
 Deno.test("unknown devices and malformed headers are rejected", async () => {
+  // A valid signature from a key that is not registered.
+  await assertRejects(
+    () => authenticateDevice(signedRequest(), "ingest-location", vector.body, deps(new Set(), false)),
+    HttpError,
+    "unknown or inactive device",
+  );
+  // Someone else's key in the header: the signature does not verify.
   await assertRejects(
     () =>
       authenticateDevice(
-        signedRequest({ "x-device-id": "22222222-2222-4222-8222-222222222222" }),
+        signedRequest({ "x-device-key": "ab".repeat(32) }),
         "ingest-location",
         vector.body,
         deps(),
       ),
     HttpError,
-    "unknown or inactive device",
   );
   await assertRejects(
     () => authenticateDevice(signedRequest({ "x-nonce": "xyz" }), "ingest-location", vector.body, deps()),

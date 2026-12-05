@@ -46,7 +46,7 @@ async function signedPost(
     method: "POST",
     headers: {
       "content-type": "application/json",
-      "x-device-id": DEVICE_ID,
+      "x-device-key": vector.public_key_hex,
       "x-timestamp": ts,
       "x-nonce": n,
       "x-signature": btoa(String.fromCharCode(...sig)),
