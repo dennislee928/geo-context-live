@@ -36,10 +36,10 @@ export function corsHeaders(req: Request, mode: "allowlist" | "any" = "allowlist
 
 export function json(
   body: unknown,
-  init: { status?: number; headers?: HeadersInit; maxAge?: number } = {},
+  init: { status?: number; headers?: HeadersInit; maxAge?: number; contentType?: string } = {},
 ): Response {
   const headers = new Headers(init.headers);
-  headers.set("Content-Type", "application/json; charset=utf-8");
+  headers.set("Content-Type", `${init.contentType ?? "application/json"}; charset=utf-8`);
   headers.set("X-Content-Type-Options", "nosniff");
   headers.set(
     "Cache-Control",
@@ -85,6 +85,16 @@ export async function readBody(req: Request, maxBytes: number): Promise<string> 
   const buf = new Uint8Array(await req.arrayBuffer());
   if (buf.byteLength > maxBytes) throw new HttpError(413, "too_large", `body exceeds ${maxBytes} bytes`);
   return new TextDecoder().decode(buf);
+}
+
+/** Parses JSON text; an empty body counts as `{}`. Invalid JSON is a 400. */
+export function parseJson(text: string): unknown {
+  if (text.trim() === "") return {};
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new HttpError(400, "invalid", "body must be JSON");
+  }
 }
 
 /** Wraps a handler with CORS preflight, method checks and error mapping. */

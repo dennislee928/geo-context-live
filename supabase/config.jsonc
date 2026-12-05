@@ -494,5 +494,51 @@
       // and column/key alignment. Set to "null" to emit raw, unformatted SQL.
       // "format_options": "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":180,\"commaStyle\":\"trailing\"}",
     }
+  },
+  // Every function authenticates on its own (device signatures, admin token)
+  // or is public; none relies on Supabase JWTs.
+  "functions": {
+    "ingest-location": {
+      "enabled": true,
+      "verify_jwt": false,
+      "import_map": "./functions/deno.json",
+      "entrypoint": "./functions/ingest-location/index.ts"
+    },
+    "public-telemetry": {
+      "enabled": true,
+      "verify_jwt": false,
+      "import_map": "./functions/deno.json",
+      "entrypoint": "./functions/public-telemetry/index.ts"
+    },
+    "spatial-metrics": {
+      "enabled": true,
+      "verify_jwt": false,
+      "import_map": "./functions/deno.json",
+      "entrypoint": "./functions/spatial-metrics/index.ts"
+    },
+    "preview": {
+      "enabled": true,
+      "verify_jwt": false,
+      "import_map": "./functions/deno.json",
+      "entrypoint": "./functions/preview/index.ts"
+    },
+    "evaluate-geofence": {
+      "enabled": true,
+      "verify_jwt": false,
+      "import_map": "./functions/deno.json",
+      "entrypoint": "./functions/evaluate-geofence/index.ts"
+    },
+    "run-spatial-benchmark": {
+      "enabled": true,
+      "verify_jwt": false,
+      "import_map": "./functions/deno.json",
+      "entrypoint": "./functions/run-spatial-benchmark/index.ts"
+    },
+    "storage-maintenance": {
+      "enabled": true,
+      "verify_jwt": false,
+      "import_map": "./functions/deno.json",
+      "entrypoint": "./functions/storage-maintenance/index.ts"
+    }
   }
 }

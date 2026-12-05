@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(28);
+select plan(29);
 
 -- Geodesic distance: 1 degree of longitude on the equator is a * pi / 180 on WGS 84.
 select ok(
@@ -182,6 +182,15 @@ select ok(
      from jsonb_each(fn_geofence_confusion('00000000-0000-4000-8000-000000000001', '-infinity', 'infinity'))
           as e(radius, v)),
     'each radius evaluates every observation against all 17 evaluation geofences'
+);
+
+-- Completeness: a full UTC day has exactly 288 five-minute slots.
+select is(
+    (select expected_n from fn_error_stats('00000000-0000-4000-8000-000000000001',
+                                          (current_date - 2)::timestamp at time zone 'UTC',
+                                          (current_date - 1)::timestamp at time zone 'UTC')
+     where location_source = 'ip:ipapi'),
+    288, 'a full day expects 288 reports per source'
 );
 
 select * from finish();

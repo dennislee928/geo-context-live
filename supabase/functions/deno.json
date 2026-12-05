@@ -4,14 +4,14 @@
     "@supabase/server": "npm:@supabase/server@^1",
     "@supabase/server/": "npm:/@supabase/server@^1/",
     "zod": "npm:zod@^4",
-    "@std/assert": "jsr:@std/assert@^1"
+    "@std/assert": "jsr:@std/assert@^1",
+    "postgres": "npm:postgres@^3"
   },
   "lint": {
     "rules": {
-      "tags": ["recommended"]
+      "tags": [
+        "recommended"
+      ]
     }
-  },
-  "test": {
-    "exclude": ["integration/"]
   }
 }
