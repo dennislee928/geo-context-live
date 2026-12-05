@@ -3,12 +3,17 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/copy-maplibre-worker.mjs",
     "dev": "next dev",
+    "prebuild": "node scripts/copy-maplibre-worker.mjs",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "snapshot": "node scripts/fetch-snapshot.mjs"
   },
   "dependencies": {
+    "maplibre-gl": "^6.21.0",
+    "marked": "^18.4.0",
     "next": "16.5.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"

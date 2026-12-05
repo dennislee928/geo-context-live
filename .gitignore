@@ -37,3 +37,6 @@ test-results/
 
 # OS
 .DS_Store
+
+# Copied from node_modules at build time
+dashboard/public/maplibre-gl-worker.mjs
