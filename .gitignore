@@ -1,0 +1,39 @@
+# Private notes / planning material
+.ignore/
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.key
+local.env
+
+# Rust
+target/
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# Supabase local
+supabase/.branches/
+supabase/.temp/
+
+# GeoIP databases (licensed, downloaded by geoipupdate)
+*.mmdb
+
+# Research data
+research/data/raw/
+.ipynb_checkpoints/
+__pycache__/
+.venv/
+
+# Playwright
+playwright-report/
+test-results/
+
+# OS
+.DS_Store
