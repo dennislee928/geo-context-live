@@ -24,7 +24,7 @@ insert into public.app_settings (key, value, description) values
     ('implausible_speed_kmh',        '900',       'Implied speed between consecutive estimates above which an implausible_jump event is recorded.'),
     ('source_disagreement_m',        '25000',     'Distance between simultaneous estimates from two sources above which a source_disagreement event is recorded.'),
     ('eval_radii_m',                 '[2000, 5000, 10000]',          'Geofence radii used by the classification experiment and the public radius selector.'),
-    ('eval_offsets_m',               '[0, 2500, 5000, 10000, 20000]', 'Distances from the reference location of the evaluation geofence centres (4 bearings each, except 0).');
+    ('eval_offsets_m',               '[0, 3000, 7000, 15000, 30000]', 'Distances from the reference location of the evaluation geofence centres (4 bearings each, except 0). Must differ from every radius so the reference never sits on a boundary.');
 
 create function public.fn_setting(p_key text)
 returns jsonb
