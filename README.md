@@ -6,6 +6,8 @@ A Raspberry Pi periodically reports its IP-derived location. Supabase Edge Funct
 
 > The project demonstrates geographic information science and location uncertainty. It does not track people.
 
+**Live dashboard:** https://gis.dennisleehappy.org/dashboard/ · **Methodology:** https://gis.dennisleehappy.org/methodology/
+
 ## Architecture
 
 ```
