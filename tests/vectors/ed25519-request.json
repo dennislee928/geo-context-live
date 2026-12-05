@@ -1,0 +1,13 @@
+{
+  "note": "TEST VECTOR ONLY. The secret key is RFC 8032 test vector 1 and is public; never register it on a real project.",
+  "secret_seed_hex": "9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60",
+  "public_key_hex": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+  "method": "POST",
+  "function": "ingest-location",
+  "timestamp": "1767225600",
+  "nonce": "00112233445566778899aabbccddeeff",
+  "body": "{\"observations\":[{\"observed_at\":\"2026-01-01T00:00:00Z\",\"lat\":25.05,\"lon\":121.54,\"source\":\"ip:maxmind-geolite2\",\"accuracy_radius_m\":5000,\"meta\":{\"city\":\"Taipei\",\"country\":\"TW\"}}]}",
+  "body_sha256_hex": "3fb3f37e11ec0d89fcd2262a34439e9864d79fff9777fc64561c59c4a84bb222",
+  "canonical": "POST\ningest-location\n1767225600\n00112233445566778899aabbccddeeff\n3fb3f37e11ec0d89fcd2262a34439e9864d79fff9777fc64561c59c4a84bb222",
+  "signature_base64": "f2Yyh/T0vMP+cbUG8qDFUayYY2b6bL7ZNh9y2byJofmD4NbW8c1pH6XiZ1MSa1ZJXvwUhhrDPzRwMCAoxSJ8Bg=="
+}
