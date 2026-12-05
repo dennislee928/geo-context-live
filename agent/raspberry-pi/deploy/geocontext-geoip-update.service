@@ -1,0 +1,15 @@
+[Unit]
+Description=Update the MaxMind GeoLite2-City database for GeoContext
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/geocontext/maxmind.env
+ExecStart=/usr/local/lib/geocontext/geoip-update.sh
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ReadWritePaths=/var/lib/GeoIP

@@ -1,0 +1,41 @@
+name: Agent release
+
+on:
+  push:
+    tags: ["agent-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build armv7 binary (Raspberry Pi 2/3, 32-bit)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: agent/raspberry-pi
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: armv7-unknown-linux-gnueabihf
+      - uses: mlugg/setup-zig@v2
+      - run: cargo install cargo-zigbuild --locked
+      - run: cargo test --locked
+      # glibc 2.36 baseline: Raspberry Pi OS bookworm and later.
+      - run: cargo zigbuild --release --locked --target armv7-unknown-linux-gnueabihf.2.36
+      - name: Package
+        run: |
+          mkdir dist
+          cp target/armv7-unknown-linux-gnueabihf/release/geocontext-agent dist/geocontext-agent-armv7
+          cd dist && sha256sum geocontext-agent-armv7 > geocontext-agent-armv7.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geocontext-agent-armv7
+          path: agent/raspberry-pi/dist/*
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --title "$GITHUB_REF_NAME" --notes "Raspberry Pi agent (armv7, glibc >= 2.36)." --verify-tag

@@ -1,0 +1,22 @@
+# GeoContext agent configuration: /etc/geocontext/config.toml
+
+# Supabase Edge Functions base URL.
+endpoint = "https://YOUR-PROJECT-REF.supabase.co/functions/v1"
+
+# Ed25519 seed created by `geocontext-agent keygen` (mode 0600). Its public
+# key identifies this device; register it with `register-print`.
+key_path = "/etc/geocontext/device.key"
+
+queue_path = "/var/lib/geocontext/queue.jsonl"
+interval_s = 300
+
+# Two independent services; if both answer they must agree.
+public_ip_services = ["https://api.ipify.org", "https://icanhazip.com"]
+
+# Local MaxMind GeoLite2-City database, kept current by geoipupdate.
+[maxmind]
+database_path = "/var/lib/GeoIP/GeoLite2-City.mmdb"
+
+# ipapi.co over HTTPS (free tier, no accuracy radius).
+[ipapi]
+base_url = "https://ipapi.co"

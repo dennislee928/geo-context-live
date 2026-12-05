@@ -1,0 +1,49 @@
+[Unit]
+Description=GeoContext Live agent (IP-derived location telemetry)
+Documentation=https://github.com/dennislee928/geo-context-live
+Wants=network-online.target time-sync.target
+After=network-online.target time-sync.target
+
+[Service]
+Type=simple
+User=geocontext
+Group=geocontext
+ExecStart=/usr/local/bin/geocontext-agent daemon --config /etc/geocontext/config.toml
+Restart=on-failure
+RestartSec=30
+Environment=RUST_LOG=geocontext_agent=info
+
+# State: /var/lib/geocontext (offline queue), created and owned by systemd.
+StateDirectory=geocontext
+StateDirectoryMode=0700
+
+# Hardening. The agent only needs outbound HTTPS, its key, its config,
+# the GeoLite2 database (read-only) and its state directory.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+# No device access: the Pi's /dev/ttyACM* boards belong to other services.
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+CapabilityBoundingSet=
+UMask=0077
+MemoryMax=64M
+TasksMax=16
+
+[Install]
+WantedBy=multi-user.target
