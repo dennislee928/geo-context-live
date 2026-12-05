@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Third-party bundle copied from node_modules at build time.
+    "public/maplibre-gl-worker.mjs",
   ]),
 ]);
 

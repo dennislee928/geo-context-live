@@ -24,6 +24,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <nav aria-label="Main">
             <Link href="/dashboard/">Dashboard</Link>
             <Link href="/methodology/">Methodology</Link>
+            <Link href="/email/">Email embed</Link>
             <a href="https://github.com/dennislee928/geo-context-live">GitHub</a>
           </nav>
         </header>
