@@ -29,7 +29,7 @@
       ]
     },
     {
-      "source": "/embed/:path*",
+      "source": "/embed(/.*)?",
       "headers": [
         {
           "key": "Content-Security-Policy",
