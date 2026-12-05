@@ -73,6 +73,15 @@ export function Dashboard() {
   const t = useT();
   const T = t.dash;
   const params = useSearchParams();
+  const preview = params.get("view") === "preview";
+  const [mapReady, setMapReady] = useState(false);
+
+  // The snapshot view is a fixed 1200x750 frame without site header or footer.
+  useEffect(() => {
+    if (!preview) return;
+    document.body.classList.add("preview-mode");
+    return () => document.body.classList.remove("preview-mode");
+  }, [preview]);
   const device = params.get("device") ?? DEFAULT_DEVICE;
   const [window, setWindow] = useState<Window>("7d");
   const [radius, setRadius] = useState<Radius>(5000);
@@ -136,6 +145,57 @@ export function Dashboard() {
   const completeness = m.error_by_source.length
     ? Math.min(...m.error_by_source.map((s) => s.completeness ?? 0))
     : null;
+
+  if (preview) {
+    return (
+      <PreviewFrame
+        ready={mapReady}
+        live={metrics.live}
+        generatedAt={m.generated_at}
+        header={
+          <>
+            <h1>
+              GeoContext Live — {T.title} {synthetic && <span className="tag-synthetic">{t.common.synthetic}</span>}
+            </h1>
+            <p className="subtitle">{T.subtitle(m.device.alias, g.crs, utc(m.generated_at))}</p>
+          </>
+        }
+        tiles={
+          <section className="tiles" aria-label={T.currentStatus}>
+            <div className="tile">
+              <div className="label">{T.device}</div>
+              <div className="value">{m.device.alias}</div>
+              <div className="note">
+                {offline ? T.offline : T.online} · {T.lastSeen(ago(m.device.last_seen_at))}
+              </div>
+            </div>
+            <div className="tile">
+              <div className="label">{T.distance}</div>
+              <div className="value">{km(primary?.distance_km)}</div>
+              <div className="note">{primary ? SOURCE_LABEL[primary.source] : T.noEstimate}</div>
+            </div>
+            <div className="tile">
+              <div className="label">{T.geofence(radius / 1000)}</div>
+              <div className="value">{primary?.inside == null ? "—" : primary.inside ? t.common.inside : t.common.outside}</div>
+              <div className="note">{primary ? CLASSIFICATION_LABEL[primary.classification] : "—"}</div>
+            </div>
+            <div className="tile">
+              <div className="label">{T.completeness(WINDOW_LABEL[window])}</div>
+              <div className="value">{pct(completeness)}</div>
+              <div className="note">{T.observations(totalN.toLocaleString("en-GB"))}</div>
+            </div>
+          </section>
+        }
+        map={<LocationMap telemetry={telemetry.data} label={T.mapLabel} onIdle={() => setMapReady(true)} />}
+        side={
+          <>
+            <h2>{T.geofenceTitle}</h2>
+            <GeofenceSchematic sources={g.sources} radiusM={radius} />
+          </>
+        }
+      />
+    );
+  }
 
   return (
     <>
@@ -337,5 +397,38 @@ export function Dashboard() {
         </section>
       </div>
     </>
+  );
+}
+
+/** Fixed 1200x750 layout captured by the daily snapshot workflow. */
+function PreviewFrame({
+  ready,
+  live,
+  generatedAt,
+  header,
+  tiles,
+  map,
+  side,
+}: {
+  ready: boolean;
+  live: boolean;
+  generatedAt: string;
+  header: React.ReactNode;
+  tiles: React.ReactNode;
+  map: React.ReactNode;
+  side: React.ReactNode;
+}) {
+  return (
+    <div className="preview-frame" data-ready={ready ? "true" : "false"} data-live={live ? "true" : "false"}>
+      {header}
+      {tiles}
+      <div className="preview-body">
+        <section className="card preview-map">{map}</section>
+        <section className="card">{side}</section>
+      </div>
+      <div className="preview-watermark">
+        Snapshot generated at {utc(new Date().toISOString())} · data {utc(generatedAt)} · gis.dennisleehappy.org
+      </div>
+    </div>
   );
 }

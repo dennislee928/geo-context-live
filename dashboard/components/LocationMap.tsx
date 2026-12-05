@@ -62,9 +62,22 @@ function slotColor(colors: string[]) {
   return ["match", ["get", "slot"], 1, colors[0], 2, colors[1], 3, colors[2], colors[3]] as unknown as string;
 }
 
-export default function LocationMap({ telemetry, label }: { telemetry: Telemetry; label: string }) {
+export default function LocationMap({
+  telemetry,
+  label,
+  onIdle,
+}: {
+  telemetry: Telemetry;
+  label: string;
+  /** Called once the map has drawn the current data (used by the snapshot). */
+  onIdle?: () => void;
+}) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibreMap | null>(null);
+  const idle = useRef(onIdle);
+  useEffect(() => {
+    idle.current = onIdle;
+  }, [onIdle]);
 
   useEffect(() => {
     if (!container.current) return;
@@ -142,8 +155,12 @@ export default function LocationMap({ telemetry, label }: { telemetry: Telemetry
       }
     };
 
-    if (m.isStyleLoaded()) apply();
-    else m.once("load", apply);
+    const run = () => {
+      apply();
+      m.once("idle", () => idle.current?.());
+    };
+    if (m.isStyleLoaded()) run();
+    else m.once("load", run);
   }, [telemetry]);
 
   return (

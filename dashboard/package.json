@@ -9,7 +9,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "snapshot": "node scripts/fetch-snapshot.mjs"
+    "snapshot": "node scripts/fetch-snapshot.mjs",
+    "test:e2e": "playwright test",
+    "snapshot:preview": "node scripts/snapshot-preview.mjs"
   },
   "dependencies": {
     "maplibre-gl": "^6.21.0",
@@ -19,6 +21,7 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
