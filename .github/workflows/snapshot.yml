@@ -1,0 +1,55 @@
+name: Dashboard snapshot
+
+# Daily 1200x750 PNG of the live dashboard for emails and the README, stored
+# through the admin-only POST /preview (CI holds ADMIN_TOKEN, never the
+# service-role key). Also checks the production security headers.
+on:
+  schedule:
+    - cron: "15 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: snapshot
+  cancel-in-progress: false
+
+env:
+  SITE_URL: https://gis.dennisleehappy.org
+  FUNCTIONS_URL: https://oprpkvnbumambsjazgwr.supabase.co/functions/v1
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: dashboard
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: dashboard/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: sudo apt-get install -y --no-install-recommends pngquant
+      - name: Capture and store the snapshot
+        env:
+          ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
+        run: |
+          if [ -z "$ADMIN_TOKEN" ]; then echo "::error::Repository secret ADMIN_TOKEN is not set"; exit 1; fi
+          node scripts/snapshot-preview.mjs
+      - name: The public preview URL serves it
+        run: |
+          type=$(curl -sSL -o /dev/null -w '%{content_type}' "$FUNCTIONS_URL/preview")
+          test "$type" = "image/png" || { echo "preview served $type"; exit 1; }
+      - name: Production security headers
+        run: |
+          check() { curl -sSI "$SITE_URL$1" | tr -d '\r' | grep -qi "$2" || { echo "$1: missing $2"; exit 1; }; }
+          check /dashboard/ "x-frame-options: DENY"
+          check /dashboard/ "frame-ancestors 'none'"
+          check /embed/ "frame-ancestors \*"
+          if curl -sSI "$SITE_URL/embed/" | grep -qi "x-frame-options"; then echo "/embed/ must be frameable"; exit 1; fi
+          check /dashboard/ "permissions-policy: .*geolocation=()"
