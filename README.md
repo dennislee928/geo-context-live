@@ -16,6 +16,8 @@ spatial index. A static dashboard shows only generalised data.
 **[Results](docs/RESULTS.md)** ·
 **[Email embed](https://gis.dennisleehappy.org/email/)** · English / 繁體中文
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25515685.svg)](https://doi.org/10.5281/zenodo.25515685)
+
 [![Dashboard snapshot](docs/email/preview.png)](https://gis.dennisleehappy.org/dashboard/)
 
 ## Research questions
