@@ -16,7 +16,7 @@ pub struct Config {
     /// Offline queue file (JSON lines).
     #[serde(default = "default_queue_path")]
     pub queue_path: PathBuf,
-    /// Reporting interval in seconds.
+    /// Reporting interval in seconds; MaxMind is asked every time.
     #[serde(default = "default_interval")]
     pub interval_s: u64,
     #[serde(default)]
@@ -39,6 +39,10 @@ pub struct MaxMindConfig {
 pub struct IpApiConfig {
     #[serde(default = "default_ipapi_url")]
     pub base_url: String,
+    /// Seconds between ipapi.co lookups, kept apart from the reporting interval
+    /// because the free plan allows only 100 a day.
+    #[serde(default = "default_ipapi_interval")]
+    pub interval_s: u64,
 }
 
 fn default_queue_path() -> PathBuf {
@@ -49,6 +53,9 @@ fn default_interval() -> u64 {
 }
 fn default_ipapi_url() -> String {
     "https://ipapi.co".into()
+}
+fn default_ipapi_interval() -> u64 {
+    1200
 }
 fn default_ip_services() -> Vec<String> {
     vec![
@@ -76,6 +83,11 @@ impl Config {
         }
         if !(60..=3600).contains(&self.interval_s) {
             bail!("interval_s must be between 60 and 3600");
+        }
+        if let Some(i) = &self.ipapi
+            && !(60..=86_400).contains(&i.interval_s)
+        {
+            bail!("ipapi.interval_s must be between 60 and 86400");
         }
         if self.maxmind.is_none() && self.ipapi.is_none() {
             bail!("configure at least one provider ([maxmind] and/or [ipapi])");
@@ -119,6 +131,19 @@ database_path = "/var/lib/GeoIP/GeoLite2-City.mmdb"
             parse(BASE).unwrap().ingest_url(),
             "https://example.supabase.co/functions/v1/ingest-location"
         );
+    }
+
+    #[test]
+    fn each_source_has_its_own_interval() {
+        let cfg = parse(BASE).unwrap();
+        assert_eq!(cfg.interval_s, 300);
+        assert_eq!(cfg.ipapi.unwrap().interval_s, 1200);
+
+        let cfg = parse(&format!("{BASE}interval_s = 1800\n")).unwrap();
+        assert_eq!(cfg.interval_s, 300);
+        assert_eq!(cfg.ipapi.unwrap().interval_s, 1800);
+
+        assert!(parse(&format!("{BASE}interval_s = 10\n")).is_err());
     }
 
     #[test]

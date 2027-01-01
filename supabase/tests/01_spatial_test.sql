@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(29);
+select plan(33);
 
 -- Geodesic distance: 1 degree of longitude on the equator is a * pi / 180 on WGS 84.
 select ok(
@@ -192,6 +192,36 @@ select is(
      where location_source = 'ip:ipapi'),
     288, 'a full day expects 288 reports per source'
 );
+
+-- A source with its own interval, and a gap at the start of a day: pi-gap
+-- reports at the end of 1 March, then not before 06:00 on 2 March.
+insert into devices (id, name, alias, public_key)
+values ('33333333-3333-4333-8333-333333333333', 'gap', 'pi-gap', decode(repeat('ef', 32), 'hex'));
+insert into location_observations (device_id, observed_at, received_at, location, location_source)
+select '33333333-3333-4333-8333-333333333333', t::timestamptz, t::timestamptz, 'SRID=4326;POINT(0 0)', s
+from unnest(array['2026-03-01T23:00:00Z', '2026-03-02T06:00:00Z']) t
+cross join unnest(array['ip:maxmind-geolite2', 'ip:ipapi']) s;
+
+update app_settings set value = '"2026-01-01T00:00:00Z"' where key = 'expected_interval_since:ip:ipapi';
+
+create temp view gap_day as
+select location_source, expected_n
+from fn_error_stats('33333333-3333-4333-8333-333333333333', '2026-03-02T00:00:00Z', '2026-03-03T00:00:00Z');
+
+select is((select expected_n from gap_day where location_source = 'ip:maxmind-geolite2'),
+          288, 'a gap at the start of the day is counted at the 5-minute interval');
+select is((select expected_n from gap_day where location_source = 'ip:ipapi'),
+          72, 'ip:ipapi is expected every 20 minutes');
+select is(
+    (select expected_n from fn_error_stats('33333333-3333-4333-8333-333333333333',
+                                           '2026-03-01T00:00:00Z', '2026-03-02T00:00:00Z')
+     where location_source = 'ip:ipapi'),
+    3, 'counting starts at the first report of a new source'
+);
+
+update app_settings set value = '"2026-03-02T12:00:00Z"' where key = 'expected_interval_since:ip:ipapi';
+select is((select expected_n from gap_day where location_source = 'ip:ipapi'),
+          180, 'before the change of interval the old one applies: 144 + 36');
 
 select * from finish();
 rollback;

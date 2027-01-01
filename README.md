@@ -3,7 +3,7 @@
 **Privacy-preserving geospatial IoT telemetry and spatial analytics with PostGIS.**
 
 A Raspberry Pi reports where the internet thinks it is. Every five minutes it looks up its own public IP address in
-two geolocation providers and sends the estimates, signed with its own key, to Supabase Edge Functions. PostgreSQL +
+MaxMind GeoLite2 (and every 20 minutes in ipapi.co) and sends the estimates, signed with its own key, to Supabase Edge Functions. PostgreSQL +
 PostGIS measures the location error, geofence decisions, the effect of location uncertainty and the speed-up from a
 spatial index. A static dashboard shows only generalised data.
 

@@ -93,7 +93,7 @@ fn main() -> Result<()> {
             Ok(())
         }
         Command::RunOnce { config } => {
-            let agent = Agent::new(Config::load(&config)?)?;
+            let mut agent = Agent::new(Config::load(&config)?)?;
             runtime()?.block_on(async {
                 let report = agent.run_cycle().await?;
                 println!(
@@ -117,7 +117,7 @@ fn runtime() -> Result<tokio::runtime::Runtime> {
         .build()?)
 }
 
-async fn daemon(agent: Agent) -> Result<()> {
+async fn daemon(mut agent: Agent) -> Result<()> {
     tracing::info!(interval_s = agent.interval().as_secs(), public_key = %agent.public_key_hex(), "agent started");
     let mut term = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())?;
     loop {

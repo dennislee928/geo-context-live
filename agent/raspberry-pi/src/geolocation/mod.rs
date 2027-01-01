@@ -7,7 +7,9 @@ pub mod ipapi;
 pub mod maxmind;
 pub mod public_ip;
 
+use std::fmt;
 use std::net::IpAddr;
+use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
@@ -61,6 +63,21 @@ impl Estimate {
         }
     }
 }
+
+/// The provider refused a lookup because its quota is used up.
+#[derive(Debug)]
+pub struct RateLimited {
+    /// From `Retry-After`, when the provider sends it in seconds.
+    pub retry_after: Option<Duration>,
+}
+
+impl fmt::Display for RateLimited {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("RateLimited")
+    }
+}
+
+impl std::error::Error for RateLimited {}
 
 /// A configured location provider.
 pub enum Provider {

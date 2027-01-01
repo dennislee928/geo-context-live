@@ -59,7 +59,7 @@ dedicated `geocontext` system user under a hardened systemd unit (`ProtectSystem
 `MemoryMax=64M`, no capabilities). It is independent of the other services on the Pi. Each cycle:
 
 1. Asks two echo services for the public IP; they must agree and the address must be public.
-2. Looks it up in the local MaxMind database and in ipapi.co. The IP stays in memory.
+2. Looks it up in the local MaxMind database and, every 20 minutes, in ipapi.co. The IP stays in memory.
 3. Sends the estimates and device status (uptime, CPU temperature, load) as one signed batch; failures go to the
    offline queue and are retried. `400`/`413` answers are dropped, everything else retried.
 

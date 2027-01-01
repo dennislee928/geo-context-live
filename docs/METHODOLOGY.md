@@ -37,7 +37,7 @@ For an estimate p̂ₜ and the reference location p_ref valid at time t:
 This is a geodesic distance on the WGS 84 spheroid, in metres. For each source and time window the dashboard reports n, mean, median, P95 and standard deviation.
 
 - **Accuracy-radius coverage:** the share of observations with eₜ ≤ the claimed accuracy radius. It is only computed for providers that report a radius.
-- **Completeness:** observations received divided by observations expected. One observation is expected per 5 minutes per source over the half-open window [from, min(to, now)), so a full day expects 288.
+- **Completeness:** observations received divided by observations expected. Each source has its own interval: 5 minutes for MaxMind, and 20 minutes for ipapi.co from the time that change was made (5 minutes before it). The window is the half-open [start, min(to, now)), where start is the beginning of the window, or the source's first report if it had never reported before. A full day therefore expects 288 from MaxMind and 72 from ipapi.co, and a gap at the start of a day counts as missing.
 
 ## Geofencing and uncertainty
 
