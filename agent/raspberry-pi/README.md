@@ -9,6 +9,8 @@ Every 5 minutes the agent:
 3. queues the estimates (JSONL, newest 1,000 kept);
 4. sends the queue in signed batches of up to 50 to the `ingest-location` Edge Function.
 
+The device status travels with the estimates. Without a working MaxMind database the agent therefore reports only every 20 minutes, and the dashboard (offline after 15 minutes) shows it offline for part of that time.
+
 The IP is held in memory only: it is never logged, stored or sent to Supabase.
 
 ## Device identity

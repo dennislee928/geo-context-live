@@ -170,7 +170,8 @@ impl Agent {
                             }
                             Err(e) => match e.downcast_ref::<RateLimited>() {
                                 Some(limit) => {
-                                    let wait = schedule.rate_limited(now, limit.retry_after);
+                                    let wait =
+                                        schedule.rate_limited(Instant::now(), limit.retry_after);
                                     tracing::warn!(
                                         source,
                                         wait_s = wait.as_secs(),
