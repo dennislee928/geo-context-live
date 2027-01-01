@@ -20,3 +20,5 @@ database_path = "/var/lib/GeoIP/GeoLite2-City.mmdb"
 # ipapi.co over HTTPS (free tier, no accuracy radius).
 [ipapi]
 base_url = "https://ipapi.co"
+# Seconds between lookups (default 1200). The free plan allows 100 a day.
+# interval_s = 1200

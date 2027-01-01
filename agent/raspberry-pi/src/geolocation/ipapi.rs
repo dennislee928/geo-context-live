@@ -1,13 +1,16 @@
-//! ipapi.co lookups over HTTPS (free tier: 1,000 requests per day; this agent
-//! makes 288). The service reports no uncertainty, so the accuracy radius is
-//! left empty rather than invented.
+//! ipapi.co lookups over HTTPS. The free plan allows up to 100 lookups a day
+//! (https://ipapi.co/pricing/), so this agent asks every 20 minutes by default
+//! (72 a day) and waits after HTTP 429. The service reports no uncertainty, so
+//! the accuracy radius is left empty rather than invented.
 
 use std::net::IpAddr;
+use std::time::Duration;
 
 use anyhow::{Result, bail};
+use reqwest::{StatusCode, header};
 use serde::Deserialize;
 
-use super::{Estimate, ProviderMeta, clip, country_code, valid_coordinates};
+use super::{Estimate, ProviderMeta, RateLimited, clip, country_code, valid_coordinates};
 
 pub struct IpApi {
     base_url: String,
@@ -37,17 +40,35 @@ impl IpApi {
 
     pub async fn locate(&self, client: &reqwest::Client, ip: IpAddr) -> Result<Estimate> {
         let url = format!("{}/{}/json/", self.base_url, ip);
-        let res = client.get(&url).send().await?;
+        // The URL contains the public IP, which must never reach the log, so it
+        // is removed from request errors.
+        let res = client
+            .get(&url)
+            .send()
+            .await
+            .map_err(reqwest::Error::without_url)?;
         let status = res.status();
+        if status == StatusCode::TOO_MANY_REQUESTS {
+            let retry_after = res
+                .headers()
+                .get(header::RETRY_AFTER)
+                .and_then(|v| v.to_str().ok())
+                .and_then(|v| v.trim().parse().ok())
+                .map(Duration::from_secs);
+            return Err(RateLimited { retry_after }.into());
+        }
         if !status.is_success() {
             bail!("ipapi returned HTTP {status}");
         }
-        estimate_from_response(res.json().await?)
+        estimate_from_response(res.json().await.map_err(reqwest::Error::without_url)?)
     }
 }
 
 pub(crate) fn estimate_from_response(r: Response) -> Result<Estimate> {
     if r.error {
+        if r.reason.as_deref() == Some("RateLimited") {
+            return Err(RateLimited { retry_after: None }.into());
+        }
         bail!(
             "ipapi error: {}",
             r.reason.unwrap_or_else(|| "unknown".into())
@@ -76,6 +97,9 @@ pub(crate) fn estimate_from_response(r: Response) -> Result<Estimate> {
 
 #[cfg(test)]
 mod tests {
+    use std::io::{Read, Write};
+    use std::net::{Ipv4Addr, TcpListener};
+
     use super::*;
 
     #[test]
@@ -100,12 +124,46 @@ mod tests {
     #[test]
     fn rate_limit_errors_are_reported() {
         let r: Response = serde_json::from_str(r#"{"error":true,"reason":"RateLimited"}"#).unwrap();
-        assert!(
-            estimate_from_response(r)
-                .unwrap_err()
-                .to_string()
-                .contains("RateLimited")
-        );
+        assert!(estimate_from_response(r).unwrap_err().is::<RateLimited>());
+    }
+
+    /// Answers one request on localhost with `response`, then looks up a
+    /// placeholder address there.
+    async fn locate_against(response: &'static str) -> anyhow::Error {
+        let listener = TcpListener::bind("localhost:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let server = std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut request = [0u8; 1024];
+            let _ = stream.read(&mut request).unwrap();
+            stream.write_all(response.as_bytes()).unwrap();
+        });
+        #[allow(deprecated)] // As in main.rs.
+        let _ = rustls::crypto::ring::default_provider().install_default();
+        let error = IpApi::new(format!("http://localhost:{port}"))
+            .locate(&reqwest::Client::new(), Ipv4Addr::UNSPECIFIED.into())
+            .await
+            .unwrap_err();
+        server.join().unwrap();
+        error
+    }
+
+    #[tokio::test]
+    async fn http_429_is_a_rate_limit() {
+        let e = locate_against(
+            "HTTP/1.1 429 Too Many Requests\r\nRetry-After: 7200\r\ncontent-length: 0\r\n\r\n",
+        )
+        .await;
+        let limit = e.downcast_ref::<RateLimited>().unwrap();
+        assert_eq!(limit.retry_after, Some(Duration::from_secs(7200)));
+    }
+
+    #[tokio::test]
+    async fn request_errors_do_not_name_the_url() {
+        // A closed connection without a response.
+        let e = locate_against("").await;
+        let text = format!("{e:?}");
+        assert!(!text.contains("json"), "{text}");
     }
 
     #[test]

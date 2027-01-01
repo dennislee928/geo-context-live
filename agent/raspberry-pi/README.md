@@ -3,9 +3,9 @@
 Every 5 minutes the agent:
 
 1. finds the public IP (two echo services, which must agree);
-2. asks each provider for a location estimate:
+2. asks each provider that is due for a location estimate:
    - **MaxMind GeoLite2-City**, looked up locally; its accuracy radius is converted from km to m;
-   - **ipapi.co** over HTTPS; it gives no accuracy, so the radius is sent as `null`;
+   - **ipapi.co** over HTTPS, every 20 minutes (`[ipapi] interval_s`) because the free plan allows 100 lookups a day; after HTTP 429 it waits for `Retry-After`, or one hour; it gives no accuracy, so the radius is sent as `null`;
 3. queues the estimates (JSONL, newest 1,000 kept);
 4. sends the queue in signed batches of up to 50 to the `ingest-location` Edge Function.
 
