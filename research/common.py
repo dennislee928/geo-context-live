@@ -22,8 +22,10 @@ OUTPUT = ROOT / "output"
 FIGURES = REPO / "docs" / "figures"
 
 # Fixed colour per entity (same slots as the dashboard; validated palette).
-SOURCE_LABEL = {"ip:maxmind-geolite2": "MaxMind GeoLite2", "ip:ipapi": "ipapi.co"}
-SOURCE_COLOR = {"ip:maxmind-geolite2": "#257de0", "ip:ipapi": "#f47230"}
+SOURCE_LABEL = {"ip:maxmind-geolite2": "MaxMind GeoLite2", "ip:ip2location-lite": "IP2Location LITE"}
+SOURCE_COLOR = {"ip:maxmind-geolite2": "#257de0", "ip:ip2location-lite": "#f47230"}
+# No longer a source: stored ipapi.co data is left out of every result.
+WITHDRAWN = "ip:ipapi"
 GIST_COLOR = "#00b894"
 BASELINE_COLOR = "#b3b3b3"
 TEXT_2 = "#666666"
@@ -60,15 +62,21 @@ def load(path: Path | None = None) -> Dataset:
             raise ValueError(f"{name}: checksum mismatch, the dataset was modified after export")
     obs = pd.read_parquet(path / "observations.parquet")
     obs["observed_bin"] = pd.to_datetime(obs["observed_bin"], utc=True)
+    daily = pd.read_parquet(path / "daily_rollups.parquet")
+    classification = json.loads((path / "geofence_classification.json").read_text())
+    obs = obs[obs["location_source"] != WITHDRAWN].reset_index(drop=True)
+    if len(daily):
+        daily = daily[daily["location_source"] != WITHDRAWN].reset_index(drop=True)
+    classification.pop(WITHDRAWN, None)
     return Dataset(
         name=manifest["name"],
         path=path,
         manifest=manifest,
         observations=obs,
-        daily=pd.read_parquet(path / "daily_rollups.parquet"),
+        daily=daily,
         benchmarks=pd.read_parquet(path / "benchmarks.parquet"),
         geodesic=pd.read_parquet(path / "geodesic_check.parquet"),
-        classification=json.loads((path / "geofence_classification.json").read_text()),
+        classification=classification,
     )
 
 

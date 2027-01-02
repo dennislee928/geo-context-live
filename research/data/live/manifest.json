@@ -9,7 +9,7 @@
     "coordinates": "not exported"
   },
   "rows": {
-    "observations.parquet": 95,
+    "observations.parquet": 45,
     "daily_rollups.parquet": 0,
     "benchmarks.parquet": 9,
     "geodesic_check.parquet": 4
@@ -17,10 +17,11 @@
   "observed_from": "2026-12-05T04:05:00+00:00",
   "observed_to": "2026-12-05T08:15:00+00:00",
   "sha256": {
-    "observations.parquet": "2cd810b83ecc23f365d0b267852e3ba1efcb8054f405b5ed63d37dd9e749022b",
+    "observations.parquet": "05f0d2fde9f7db8a35e7fab46a9628b60d59766f96aeb5e5c50d6c6b395116b3",
     "daily_rollups.parquet": "a90be6ed634d49cd4254040da125142ecff571bc66b6442100ad29849267f450",
     "benchmarks.parquet": "090a8dabea48edcaa6b0c06bd8620d35ab143f5532e0dc3326d6d52bf09cb28b",
     "geodesic_check.parquet": "31124d6ef1a3adafa55161845685913365b90ae0b74679a0da2bf0b3bc8058c8",
-    "geofence_classification.json": "d8dadf207ad9dee4af98572c49b944915d631472dd397fd4545417071cd0f26d"
-  }
+    "geofence_classification.json": "8b36f172483b71ece61156f850d10d232d857067b9372464f79da6197eb3ffe4"
+  },
+  "excluded": "ip:ipapi rows removed after export (source withdrawn)"
 }

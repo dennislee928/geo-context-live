@@ -19,50 +19,21 @@
       30000
     ]
   },
-  "ip:ipapi": {
-    "2000": {
-      "fn": 0,
-      "fp": 50,
-      "tn": 750,
-      "tp": 50,
-      "recall": 1.0,
-      "accuracy": 0.9412,
-      "precision": 0.5
-    },
-    "5000": {
-      "fn": 0,
-      "fp": 0,
-      "tn": 600,
-      "tp": 250,
-      "recall": 1.0,
-      "accuracy": 1.0,
-      "precision": 1.0
-    },
-    "10000": {
-      "fn": 0,
-      "fp": 0,
-      "tn": 400,
-      "tp": 450,
-      "recall": 1.0,
-      "accuracy": 1.0,
-      "precision": 1.0
-    }
-  },
   "all_sources": {
     "2000": {
       "fn": 0,
-      "fp": 50,
-      "tn": 1470,
-      "tp": 95,
+      "fp": 0,
+      "tn": 720,
+      "tp": 45,
       "recall": 1.0,
-      "accuracy": 0.969,
-      "precision": 0.6552
+      "accuracy": 1.0,
+      "precision": 1.0
     },
     "5000": {
       "fn": 0,
       "fp": 0,
-      "tn": 1140,
-      "tp": 475,
+      "tn": 540,
+      "tp": 225,
       "recall": 1.0,
       "accuracy": 1.0,
       "precision": 1.0
@@ -70,8 +41,8 @@
     "10000": {
       "fn": 0,
       "fp": 0,
-      "tn": 760,
-      "tp": 855,
+      "tn": 360,
+      "tp": 405,
       "recall": 1.0,
       "accuracy": 1.0,
       "precision": 1.0
