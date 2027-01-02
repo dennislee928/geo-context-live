@@ -27,6 +27,7 @@ import {
   sourceColor,
   utc,
 } from "@/lib/format";
+import { outage } from "@/lib/outage";
 import { BenchmarkChart } from "./charts/BenchmarkChart";
 import { ConfusionTable } from "./charts/ConfusionTable";
 import { DailyErrorChart } from "./charts/DailyErrorChart";
@@ -125,6 +126,8 @@ export function Dashboard() {
   const g = m.geofence_status;
   const offline = isOffline(m.device.last_seen_at, now);
   const synthetic = m.device.is_synthetic;
+  // A saved snapshot says nothing about what has arrived since.
+  const gaps = metrics.live ? outage(m, now) : null;
   const primary = g.sources.find((s) => s.source === "ip:maxmind-geolite2") ?? g.sources[0];
   const totalN = m.error_by_source.reduce((a, s) => a + s.n, 0);
   const latestCells = new Map<string, string>();
@@ -212,11 +215,16 @@ export function Dashboard() {
           {T.snapshotBanner(utc(metrics.snapshotAt))}
         </div>
       )}
-      {metrics.live && offline && (
+      {gaps?.pi && (
         <div className="banner" role="status">
-          {T.offlineBanner(ago(m.device.last_seen_at), utc(m.device.last_seen_at))}
+          {T.piStopped(utc(gaps.pi.since), ago(gaps.pi.since), gaps.pi.missing)}
         </div>
       )}
+      {gaps?.sources.map((s) => (
+        <div className="banner" role="status" key={s.source}>
+          {T.sourceStopped(SOURCE_LABEL[s.source], utc(s.since), s.missing)}
+        </div>
+      ))}
 
       <div className="controls">
         <Segmented label={T.window} options={WINDOWS} value={window} onChange={setWindow} format={(w) => WINDOW_LABEL[w]} />

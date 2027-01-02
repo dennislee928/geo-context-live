@@ -64,7 +64,10 @@ export const en = {
       </>
     ),
     snapshotBanner: (at: string) => `The live service is unreachable — showing the last static results, saved ${at}.`,
-    offlineBanner: (ago: string, at: string) => `Pi offline — no report for ${ago.replace(/ ago$/, "")}. Showing the latest data received (${at}).`,
+    piStopped: (at: string, ago: string, n: number) =>
+      `The Pi has stopped sending: nothing received since ${at} (${ago}). Missing: ${n} of ${n} expected reports from each source (one every 5 minutes). Reports kept on the Pi may still arrive later. Showing the latest data received.`,
+    sourceStopped: (source: string, at: string, n: number) =>
+      `${source} has stopped sending: nothing since ${at}, although the Pi went on reporting. Missing: ${n} of ${n} expected reports (one every 5 minutes).`,
     window: "Window",
     radius: "Geofence radius",
     currentStatus: "Current status",
@@ -321,7 +324,10 @@ export const zhHant: Messages = {
       </>
     ),
     snapshotBanner: (at) => `目前無法連線到即時服務，以下顯示最後一次的靜態結果（儲存於 ${at}）。`,
-    offlineBanner: (ago, at) => `Pi 離線：已有 ${ago.replace(/前$/, "")}沒有回報。以下為最後收到的資料（${at}）。`,
+    piStopped: (at, ago, n) =>
+      `Pi 已停止傳送：自 ${at}（${ago}）起未收到任何資料。缺少：每個來源預期的 ${n} 筆回報中缺少 ${n} 筆（每 5 分鐘 1 筆）。保留在 Pi 上的回報之後仍可能送達。以下為最後收到的資料。`,
+    sourceStopped: (source, at, n) =>
+      `${source} 已停止傳送：自 ${at} 起沒有資料，而 Pi 在此之後仍有回報。缺少：預期的 ${n} 筆回報中缺少 ${n} 筆（每 5 分鐘 1 筆）。`,
     window: "時間範圍",
     radius: "圍欄半徑",
     currentStatus: "目前狀態",

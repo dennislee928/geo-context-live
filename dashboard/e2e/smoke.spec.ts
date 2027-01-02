@@ -91,6 +91,69 @@ test.describe("sources", () => {
   });
 });
 
+test.describe("missing-data warning", () => {
+  const NOW = Date.parse("2027-01-03T12:00:00Z");
+  const minutesAgo = (n: number) => new Date(NOW - n * 60_000).toISOString();
+
+  /** The live answer, with the Pi and each source last heard from `minutes` ago. */
+  async function open(page: Page, lang: string, pi: number | null, sources: Record<string, number>) {
+    const snapshot = JSON.parse(readFileSync("public/results.json", "utf8"));
+    const m = structuredClone(snapshot.metrics["7d:5000"]);
+    m.device.last_seen_at = pi == null ? null : minutesAgo(pi);
+    m.geofence_status.sources = Object.entries(sources).map(([source, n]) => ({
+      ...m.geofence_status.sources[0],
+      source,
+      observed_at: minutesAgo(n),
+    }));
+    await page.clock.setFixedTime(NOW);
+    await page.route("**/functions/v1/spatial-metrics**", (route) => route.fulfill({ json: m }));
+    await page.route("**/functions/v1/public-telemetry**", (route) => route.fulfill({ json: snapshot.telemetry }));
+    await page.goto(`/dashboard/?lang=${lang}`);
+    await expect(page.locator(".tile")).toHaveCount(5);
+  }
+  const warnings = (page: Page) => page.locator("main .banner");
+
+  test("names a source that stopped while the Pi went on, in both languages", async ({ page }) => {
+    const sources = { "ip:maxmind-geolite2": 5, "ip:ip2location-lite": 60 };
+    await open(page, "en", 2, sources);
+    await expect(warnings(page)).toHaveCount(1);
+    await expect(warnings(page)).toContainText("IP2Location LITE has stopped sending: nothing since 2027-01-03 11:00 UTC");
+    await expect(warnings(page)).toContainText("10 of 10 expected reports");
+    await open(page, "zh-Hant", 2, sources);
+    await expect(warnings(page)).toContainText("IP2Location LITE 已停止傳送");
+    await expect(warnings(page)).toContainText("預期的 10 筆回報中缺少 10 筆");
+  });
+
+  test("says when the Pi itself stopped, without repeating it per source", async ({ page }) => {
+    const sources = { "ip:maxmind-geolite2": 60, "ip:ip2location-lite": 60 };
+    await open(page, "en", 60, sources);
+    await expect(warnings(page)).toHaveCount(1);
+    await expect(warnings(page)).toContainText("nothing received since 2027-01-03 11:00 UTC");
+    await expect(warnings(page)).toContainText("12 of 12 expected reports from each source");
+    await open(page, "zh-Hant", 60, sources);
+    await expect(warnings(page)).toContainText("Pi 已停止傳送");
+    await expect(warnings(page)).toContainText("12 筆回報中缺少 12 筆");
+  });
+
+  test("still names a source that had stopped before the Pi did", async ({ page }) => {
+    await open(page, "en", 60, { "ip:maxmind-geolite2": 60, "ip:ip2location-lite": 180 });
+    await expect(warnings(page)).toHaveText([/The Pi has stopped sending/, /IP2Location LITE has stopped sending/]);
+  });
+
+  test("stays quiet for a short gap, an absent source and a device never heard from", async ({ page }) => {
+    // Two missed reports; observed_at is rounded down to 5 minutes.
+    await open(page, "en", 14, { "ip:maxmind-geolite2": 15 });
+    await expect(warnings(page)).toHaveCount(0);
+    await open(page, "en", 0, { "ip:maxmind-geolite2": 19 });
+    await expect(warnings(page)).toHaveCount(0);
+    // GNSS is not sent on a schedule.
+    await open(page, "en", 1, { "ip:maxmind-geolite2": 5, gnss: 600 });
+    await expect(warnings(page)).toHaveCount(0);
+    await open(page, "en", null, {});
+    await expect(warnings(page)).toHaveCount(0);
+  });
+});
+
 test.describe("languages", () => {
   test("switches to Traditional Chinese and remembers the choice without cookies", async ({ page, context }) => {
     await page.goto("/dashboard/?lang=en");
