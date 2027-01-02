@@ -3,7 +3,7 @@
 **Privacy-preserving geospatial IoT telemetry and spatial analytics with PostGIS.**
 
 A Raspberry Pi reports where the internet thinks it is. Every five minutes it looks up its own public IP address in
-MaxMind GeoLite2 (and every 20 minutes in ipapi.co) and sends the estimates, signed with its own key, to Supabase Edge Functions. PostgreSQL +
+two local databases (MaxMind GeoLite2 and IP2Location LITE) and sends the estimates, signed with its own key, to Supabase Edge Functions. PostgreSQL +
 PostGIS measures the location error, geofence decisions, the effect of location uncertainty and the speed-up from a
 spatial index. A static dashboard shows only generalised data.
 
@@ -91,9 +91,11 @@ The Pi agent is cross-compiled with `cargo zigbuild` and installed with
 ## Limitations
 
 One device, one ISP and one city; the reference is a landmark proxy rather than GNSS ground truth; provider databases
-change over time; ipapi.co reports no uncertainty; benchmark timings are from a shared Free-plan instance. GNSS
+change over time; IP2Location LITE reports no uncertainty; benchmark timings are from a shared Free-plan instance. GNSS
 ground truth and Wi-Fi geolocation are possible extensions.
 
 ## License
 
-[MIT](LICENSE)
+Code: [MIT](LICENSE).
+
+GeoContext Live uses the IP2Location LITE database for <a href="https://www.ip2location.com">IP geolocation</a> ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)). What that means for published values: [Data licences](docs/METHODOLOGY.md#data-licences).

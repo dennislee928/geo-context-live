@@ -11,9 +11,9 @@ flowchart LR
     K[("device.key<br/>Ed25519, 0600")]
     Q[("offline queue<br/>JSONL, ≤ 1,000")]
     M[("GeoLite2-City.mmdb<br/>weekly update")]
+    L[("IP2Location LITE DB11<br/>update on the 2nd and 16th")]
   end
   IP["2 public-IP echo services<br/>(must agree)"]
-  API["ipapi.co"]
   subgraph SB["Supabase (Free plan)"]
     direction TB
     EF["Edge Functions (Deno)"]
@@ -27,7 +27,7 @@ flowchart LR
 
   A -- "public IP (memory only)" --> IP
   A --> M
-  A -- "IP lookup" --> API
+  A --> L
   A -- "signed batch, no IP" --> EF
   K -.signs.-> A
   A <-.retry.-> Q
@@ -59,7 +59,7 @@ dedicated `geocontext` system user under a hardened systemd unit (`ProtectSystem
 `MemoryMax=64M`, no capabilities). It is independent of the other services on the Pi. Each cycle:
 
 1. Asks two echo services for the public IP; they must agree and the address must be public.
-2. Looks it up in the local MaxMind database and, every 20 minutes, in ipapi.co. The IP stays in memory.
+2. Looks it up in the local MaxMind and IP2Location databases. The IP stays in memory and goes to no lookup service.
 3. Sends the estimates and device status (uptime, CPU temperature, load) as one signed batch; failures go to the
    offline queue and are retried. `400`/`413` answers are dropped, everything else retried.
 

@@ -16,7 +16,9 @@ A Raspberry Pi 2 runs a small Rust agent. Every 5 minutes (with up to 5% jitter)
 - finds its public IP address from two independent echo services, which must agree;
 - looks up the address in two providers:
   - **MaxMind GeoLite2-City**, a local database updated weekly; it reports an accuracy radius in km, which the agent converts to metres;
-  - **ipapi.co**, an HTTPS API that reports no accuracy radius, so `accuracy_radius_m` is stored as `NULL` rather than guessed.
+  - **IP2Location LITE DB11**, a local database updated on the 1st and 15th of each month; the file has no accuracy radius, so `accuracy_radius_m` is stored as `NULL` rather than guessed.
+
+Until the switch to IP2Location LITE the second source was the ipapi.co web API. Its stored measurements are kept in the database but are left out of every public view, metric, rollup, export and result.
 
 Each request is signed with the device's own Ed25519 key, which never leaves the Pi. The server checks the timestamp, rejects reused nonces, and validates every field before storing it. The IP address itself is held in memory only: it is never logged, stored or sent to the server.
 
@@ -37,7 +39,7 @@ For an estimate p̂ₜ and the reference location p_ref valid at time t:
 This is a geodesic distance on the WGS 84 spheroid, in metres. For each source and time window the dashboard reports n, mean, median, P95 and standard deviation.
 
 - **Accuracy-radius coverage:** the share of observations with eₜ ≤ the claimed accuracy radius. It is only computed for providers that report a radius.
-- **Completeness:** observations received divided by observations expected. Each source has its own interval: 5 minutes for MaxMind, and 20 minutes for ipapi.co from the time that change was made (5 minutes before it). The window is the half-open [start, min(to, now)), where start is the beginning of the window, or the source's first report if it had never reported before. A full day therefore expects 288 from MaxMind and 72 from ipapi.co, and a gap at the start of a day counts as missing.
+- **Completeness:** observations received divided by observations expected. One observation is expected per 5 minutes per source over the half-open window [start, min(to, now)), where start is the beginning of the window, or the source's first report if it had never reported before. A full day therefore expects 288, and a gap at the start of a day counts as missing. ipapi.co is neither counted nor expected.
 
 ## Geofencing and uncertainty
 
@@ -90,5 +92,15 @@ The database runs on the Supabase Free plan (500 MB), and data is kept for as lo
 - One device, one ISP and one city. The results describe this setting, not IP geolocation in general.
 - The reference is a landmark proxy, not GNSS ground truth (see above).
 - The providers' databases change over time; MaxMind records its build epoch with each estimate.
-- ipapi.co reports no uncertainty, so it cannot be classified with uncertainty and has no accuracy-radius coverage.
+- IP2Location LITE gives no uncertainty, so it cannot be classified with uncertainty and has no accuracy-radius coverage.
 - The benchmark runs on a shared Free-plan instance, so absolute timings vary between runs. The speed-up ratio is the more stable result.
+
+## Data licences
+
+GeoContext Live uses the IP2Location LITE database for <a href="https://www.ip2location.com">IP geolocation</a>. The database is licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) ([DB11 LITE page](https://lite.ip2location.com/database/db11-ip-country-region-city-latitude-longitude-zipcode-timezone)). The database file is never committed or redistributed by this project.
+
+**What share-alike means here.** [IP2Location's FAQ](https://lite.ip2location.com/faq) says ShareAlike applies when modified or derived *database* files are distributed, and that applications which only look addresses up are not Adapted Material; the licence text governs. This project's reading, which is not legal advice:
+
+- Aggregate results (error statistics, geofence confusion matrices, figures) are measurements about the database, not a copy or adaptation of it. They carry the attribution above.
+- Values taken from the database and republished (the grid-snapped positions of the public telemetry and map, and anything exported from them) are offered under CC BY-SA 4.0 with the same attribution, so that the share-alike condition is met even if they count as adapted database material.
+- Anyone redistributing those positions must keep the attribution and the licence. The MIT licence of this repository covers the code, not those values.
