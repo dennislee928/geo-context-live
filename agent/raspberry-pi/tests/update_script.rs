@@ -6,6 +6,7 @@ mod fixture;
 
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
+use std::os::unix::process::CommandExt;
 use std::path::Path;
 use std::process::{Command, Output};
 
@@ -14,6 +15,11 @@ const TOKEN: &str = "SECRETTOKEN123";
 /// Runs the script. The fake curl serves `response` (with `exit` as its status)
 /// and records its arguments and standard input.
 fn run(root: &Path, response: &[u8], exit: i32) -> Output {
+    run_with(root, response, &format!("exit {exit}"))
+}
+
+/// `last` is the fake curl's final command.
+fn run_with(root: &Path, response: &[u8], last: &str) -> Output {
     let bin = root.join("bin");
     fs::create_dir_all(&bin).unwrap();
     fs::write(root.join("response"), response).unwrap();
@@ -21,7 +27,7 @@ fn run(root: &Path, response: &[u8], exit: i32) -> Output {
         "#!/bin/sh\necho \"$@\" > '{r}/args'\ncat > '{r}/stdin'\n\
          while [ $# -gt 0 ]; do [ \"$1\" = -o ] && out=$2; shift; done\n\
          cp '{r}/response' \"$out\"\nprintf 200\n\
-         echo 'curl: error near token={TOKEN}' >&2\nexit {exit}\n",
+         echo 'curl: error near token={TOKEN}' >&2\n{last}\n",
         r = root.display()
     );
     fs::write(bin.join("curl"), curl).unwrap();
@@ -37,6 +43,8 @@ fn run(root: &Path, response: &[u8], exit: i32) -> Output {
         .env("IP2LOCATION_DIR", root.join("db"))
         .env("IP2LOCATION_MIN_ROWS", "3")
         .env("AGENT_BIN", env!("CARGO_BIN_EXE_geocontext-agent"))
+        // Its own process group, so a test can signal all of it as systemd does.
+        .process_group(0)
         .output()
         .unwrap()
 }
@@ -122,4 +130,38 @@ fn replaces_the_file_only_with_a_good_download() {
         // No temporary files left behind.
         assert_eq!(fs::read_dir(root.join("db")).unwrap().count(), 2);
     }
+}
+
+#[test]
+fn an_interrupted_update_leaves_no_temporary_folder() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let db = root.join("db");
+    let entries = || fs::read_dir(&db).unwrap().count();
+
+    // Stopped during the download.
+    for signal in ["HUP", "INT", "TERM"] {
+        let out = run_with(root, b"partial", &format!("kill -s {signal} 0"));
+        assert!(!out.status.success(), "{signal}");
+        assert_eq!(entries(), 0, "{signal}");
+    }
+
+    // Left by a kill or a power cut: removed by a later run. A recent one may
+    // belong to a run still in progress.
+    let old = db.join(".update.old000");
+    let recent = db.join(".update.new000");
+    fs::create_dir(&old).unwrap();
+    fs::create_dir(&recent).unwrap();
+    fs::write(old.join("db.zip"), "partial").unwrap();
+    assert!(
+        Command::new("touch")
+            .args(["-t", "202001010000"])
+            .arg(&old)
+            .status()
+            .unwrap()
+            .success()
+    );
+    run(root, b"NO PERMISSION", 0);
+    assert!(!old.exists());
+    assert!(recent.exists());
 }

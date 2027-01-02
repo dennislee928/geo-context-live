@@ -35,9 +35,14 @@ case "$CODE" in *[!A-Z0-9]*) fail "the database code is not valid" ;; esac
 command -v unzip >/dev/null 2>&1 || fail "unzip is not installed"
 
 install -d -m 0755 "$DEST_DIR"
+# A kill or a power cut gives no chance to clean up: remove what an earlier run
+# left. A run lasts minutes, so anything over an hour old is not in use.
+find "$DEST_DIR" -maxdepth 1 -type d -name '.update.*' -mmin +60 -exec rm -rf {} +
 # Beside the destination, so that the final rename is atomic.
 work=$(mktemp -d "$DEST_DIR/.update.XXXXXX")
 trap 'rm -rf "$work"' EXIT
+# Without this, dash skips the EXIT trap when a signal stops the script.
+trap 'exit 1' HUP INT TERM
 
 # curl's own messages are discarded: they can quote the URL.
 status=0
