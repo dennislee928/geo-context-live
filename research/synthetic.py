@@ -33,7 +33,7 @@ OUTAGE = (timedelta(days=11, hours=3), timedelta(hours=6))  # offset from start,
 SOURCES = {
     # median error (m), log-normal sigma, claimed accuracy radii (m) or None
     "ip:maxmind-geolite2": {"median_m": 3000.0, "sigma": 0.6, "accuracy": [5000.0, 10000.0]},
-    "ip:ipapi": {"median_m": 8000.0, "sigma": 0.7, "accuracy": None},
+    "ip:ip2location-lite": {"median_m": 8000.0, "sigma": 0.7, "accuracy": None},
 }
 RADII = [2000, 5000, 10000]
 OFFSETS = [0, 3000, 7000, 15000, 30000]

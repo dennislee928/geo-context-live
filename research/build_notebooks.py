@@ -166,7 +166,7 @@ else:
     print("Not enough independent runs for a test:", comparison["n_runs"])
 """
         ),
-        md("## Is the claimed accuracy radius trustworthy?\n\nShare of estimates whose error is within the radius the provider claimed (Wilson 95% interval). Reported per observation and per run; ipapi.co claims no radius."),
+        md("## Is the claimed accuracy radius trustworthy?\n\nShare of estimates whose error is within the radius the provider claimed (Wilson 95% interval). Reported per observation and per run; IP2Location LITE claims no radius."),
         code(
             """\
 coverage = {}

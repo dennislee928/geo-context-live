@@ -28,7 +28,22 @@ export function SiteHeader() {
   );
 }
 
+/** The wording IP2Location's licence prescribes, so it is not translated. */
+export function Attribution() {
+  return (
+    <p lang="en">
+      GeoContext Live uses the IP2Location LITE database for <a href="https://www.ip2location.com">IP geolocation</a>. Data
+      under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.
+    </p>
+  );
+}
+
 export function SiteFooter() {
   const t = useT();
-  return <footer className="site-footer">{t.footer}</footer>;
+  return (
+    <footer className="site-footer">
+      {t.footer}
+      <Attribution />
+    </footer>
+  );
 }

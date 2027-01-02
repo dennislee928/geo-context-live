@@ -2,7 +2,7 @@
 // address can never be smuggled in under a new field name.
 import { z } from "zod";
 
-export const LOCATION_SOURCES = ["ip:maxmind-geolite2", "ip:ipapi", "gnss"] as const;
+export const LOCATION_SOURCES = ["ip:maxmind-geolite2", "ip:ip2location-lite", "ip:ipapi", "gnss"] as const;
 
 const MAX_FUTURE_MS = 60_000;
 const MAX_AGE_MS = 14 * 24 * 3600_000; // offline queue backlog limit

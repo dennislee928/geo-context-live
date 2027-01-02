@@ -3,13 +3,11 @@
 Every 5 minutes the agent:
 
 1. finds the public IP (two echo services, which must agree);
-2. asks each provider that is due for a location estimate:
-   - **MaxMind GeoLite2-City**, looked up locally; its accuracy radius is converted from km to m;
-   - **ipapi.co** over HTTPS, every 20 minutes (`[ipapi] interval_s`) because the free plan allows 100 lookups a day; after HTTP 429 it waits for `Retry-After`, or one hour; it gives no accuracy, so the radius is sent as `null`;
+2. asks each provider for a location estimate, both looked up in local files:
+   - **MaxMind GeoLite2-City**; its accuracy radius is converted from km to m;
+   - **IP2Location LITE DB11**; the file has no accuracy radius, so it is sent as `null`;
 3. queues the estimates (JSONL, newest 1,000 kept);
 4. sends the queue in signed batches of up to 50 to the `ingest-location` Edge Function.
-
-The device status travels with the estimates. Without a working MaxMind database the agent therefore reports only every 20 minutes, and the dashboard (offline after 15 minutes) shows it offline for part of that time.
 
 The IP is held in memory only: it is never logged, stored or sent to Supabase.
 
@@ -50,12 +48,25 @@ The installer:
 - generates the device key, unless one already exists;
 - writes `/etc/geocontext/config.toml`, unless one already exists;
 - installs the hardened `geocontext-agent.service` (`ProtectSystem=strict`, `PrivateDevices`, `MemoryMax=64M`, no capabilities);
-- installs a weekly GeoLite2 update timer.
+- installs a weekly GeoLite2 update timer and a twice-monthly IP2Location one;
+- adds `[ip2location]` to an existing config that lacks it, after saving the old binary and config as `*.pre-ip2location`.
 
 At the end it prints the SQL that registers the device.
 
 The installer changes nothing else on the Pi. In particular, other services and their serial devices are left alone.
 
 To enable MaxMind, add your free GeoLite2 account ID and licence key to `/etc/geocontext/maxmind.env`, then run `sudo systemctl start geocontext-geoip-update`.
+
+## IP2Location LITE
+
+1. Create a free account at [lite.ip2location.com](https://lite.ip2location.com) and copy the download token.
+2. On the Pi, put it in `/etc/geocontext/ip2location.env` (root only, mode 0600): `IP2LOCATION_TOKEN=...`. Do not put it anywhere else.
+3. `sudo apt-get install unzip`, then `sudo systemctl start geocontext-ip2location-update`, and read `journalctl -u geocontext-ip2location-update`.
+
+[`ip2location-update.sh`](deploy/ip2location-update.sh) runs on the 2nd and 16th (new files appear on the 1st and 15th). It downloads `DB11LITEBIN`, checks the zip and the BIN file and renames it into place; on any failure the current file stays. IP2Location publishes no checksum, and allows 5 downloads an hour. The code `DB11LITEBIN` follows IP2Location's naming but is not spelled out on their public pages: if the download is refused, compare it with the code on your account's download page and set `IP2LOCATION_CODE=` in the same file.
+
+A configuration that still has the old `[ipapi]` section keeps working: the section is ignored with a warning.
+
+This site or product includes IP2Location LITE data available from <https://lite.ip2location.com>, under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 
 Tagged releases (`agent-v*`) publish a prebuilt armv7 binary; see `.github/workflows/agent-release.yml`.

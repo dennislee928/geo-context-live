@@ -7,8 +7,8 @@ including its own operator or the people who look at it.
 
 | Data | Collected? | Notes |
 |---|---|---|
-| Device's public IP address | **No** | Used in memory on the Pi for the lookups, then discarded. Never logged, stored or sent; the server rejects any payload with an `ip` field and the database has a check constraint against it |
-| IP-derived location estimates | Yes | From MaxMind GeoLite2 and ipapi.co, with the claimed accuracy radius (`NULL` when none is given) |
+| Device's public IP address | **No** | Used in memory on the Pi for the lookups in local databases, then discarded. Never logged, stored or sent; the server rejects any payload with an `ip` field and the database has a check constraint against it |
+| IP-derived location estimates | Yes | From MaxMind GeoLite2 and IP2Location LITE, both looked up in local files on the device, with the claimed accuracy radius (`NULL` when none is given). Stored estimates from ipapi.co, used before IP2Location, are not published |
 | Provider metadata | Yes, private | City, country, ASN and database build; never returned publicly or exported for research |
 | Reference location | Yes, private | A **public landmark proxy** (Taipei Main Station), entered by hand with a consent note. Not the device's position, not a residence. Its coordinates are never returned by the API |
 | Device status | Yes | Uptime, CPU temperature, load |

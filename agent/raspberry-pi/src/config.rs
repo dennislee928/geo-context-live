@@ -16,13 +16,13 @@ pub struct Config {
     /// Offline queue file (JSON lines).
     #[serde(default = "default_queue_path")]
     pub queue_path: PathBuf,
-    /// Reporting interval in seconds; MaxMind is asked every time.
+    /// Reporting interval in seconds.
     #[serde(default = "default_interval")]
     pub interval_s: u64,
     #[serde(default)]
     pub maxmind: Option<MaxMindConfig>,
     #[serde(default)]
-    pub ipapi: Option<IpApiConfig>,
+    pub ip2location: Option<Ip2LocationConfig>,
     /// Public IP echo services (two independent ones recommended).
     #[serde(default = "default_ip_services")]
     pub public_ip_services: Vec<String>,
@@ -36,26 +36,20 @@ pub struct MaxMindConfig {
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct IpApiConfig {
-    #[serde(default = "default_ipapi_url")]
-    pub base_url: String,
-    /// Seconds between ipapi.co lookups, kept apart from the reporting interval
-    /// because the free plan allows only 100 a day.
-    #[serde(default = "default_ipapi_interval")]
-    pub interval_s: u64,
+pub struct Ip2LocationConfig {
+    /// IP2Location LITE DB11 BIN file.
+    pub database_path: PathBuf,
 }
+
+/// Shown when the file still has the `[ipapi]` section of earlier versions.
+const IPAPI_REMOVED: &str = "the [ipapi] section is ignored: ipapi.co is no longer used. \
+Delete it and add [ip2location] with database_path (see config.example.toml)";
 
 fn default_queue_path() -> PathBuf {
     PathBuf::from("/var/lib/geocontext/queue.jsonl")
 }
 fn default_interval() -> u64 {
     300
-}
-fn default_ipapi_url() -> String {
-    "https://ipapi.co".into()
-}
-fn default_ipapi_interval() -> u64 {
-    1200
 }
 fn default_ip_services() -> Vec<String> {
     vec![
@@ -68,10 +62,23 @@ impl Config {
     pub fn load(path: &Path) -> Result<Self> {
         let text =
             std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
-        let cfg: Config =
-            toml::from_str(&text).with_context(|| format!("parsing {}", path.display()))?;
-        cfg.validate()?;
+        let (cfg, old_ipapi) =
+            Self::parse(&text).with_context(|| format!("parsing {}", path.display()))?;
+        if old_ipapi {
+            tracing::warn!("{}: {IPAPI_REMOVED}", path.display());
+        }
+        cfg.validate().with_context(|| match old_ipapi {
+            true => format!("{}: {IPAPI_REMOVED}", path.display()),
+            false => format!("checking {}", path.display()),
+        })?;
         Ok(cfg)
+    }
+
+    /// Parses the file; an old `[ipapi]` section is dropped and reported.
+    fn parse(text: &str) -> Result<(Self, bool)> {
+        let mut table: toml::Table = toml::from_str(text)?;
+        let old_ipapi = table.remove("ipapi").is_some();
+        Ok((table.try_into()?, old_ipapi))
     }
 
     fn validate(&self) -> Result<()> {
@@ -84,13 +91,8 @@ impl Config {
         if !(60..=3600).contains(&self.interval_s) {
             bail!("interval_s must be between 60 and 3600");
         }
-        if let Some(i) = &self.ipapi
-            && !(60..=86_400).contains(&i.interval_s)
-        {
-            bail!("ipapi.interval_s must be between 60 and 86400");
-        }
-        if self.maxmind.is_none() && self.ipapi.is_none() {
-            bail!("configure at least one provider ([maxmind] and/or [ipapi])");
+        if self.maxmind.is_none() && self.ip2location.is_none() {
+            bail!("configure at least one provider ([maxmind] and/or [ip2location])");
         }
         if self.public_ip_services.is_empty() {
             bail!("public_ip_services must not be empty");
@@ -108,7 +110,7 @@ mod tests {
     use super::*;
 
     fn parse(s: &str) -> Result<Config> {
-        let cfg: Config = toml::from_str(s)?;
+        let (cfg, _) = Config::parse(s)?;
         cfg.validate()?;
         Ok(cfg)
     }
@@ -118,14 +120,15 @@ endpoint = "https://example.supabase.co/functions/v1/"
 key_path = "/etc/geocontext/device.key"
 [maxmind]
 database_path = "/var/lib/GeoIP/GeoLite2-City.mmdb"
-[ipapi]
+[ip2location]
+database_path = "/var/lib/ip2location/IP2LOCATION-LITE-DB11.BIN"
 "#;
 
     #[test]
     fn example_config_parses_with_defaults() {
         let cfg = parse(BASE).unwrap();
         assert_eq!(cfg.interval_s, 300);
-        assert_eq!(cfg.ipapi.unwrap().base_url, "https://ipapi.co");
+        assert!(cfg.ip2location.is_some());
         assert_eq!(cfg.public_ip_services.len(), 2);
         assert_eq!(
             parse(BASE).unwrap().ingest_url(),
@@ -134,16 +137,26 @@ database_path = "/var/lib/GeoIP/GeoLite2-City.mmdb"
     }
 
     #[test]
-    fn each_source_has_its_own_interval() {
-        let cfg = parse(BASE).unwrap();
-        assert_eq!(cfg.interval_s, 300);
-        assert_eq!(cfg.ipapi.unwrap().interval_s, 1200);
+    fn an_old_ipapi_section_is_reported_not_fatal() {
+        let old = BASE.replace(
+            "[ip2location]\ndatabase_path = \"/var/lib/ip2location/IP2LOCATION-LITE-DB11.BIN\"",
+            "[ipapi]\nbase_url = \"https://ipapi.co\"\ninterval_s = 1200",
+        );
+        let (cfg, old_ipapi) = Config::parse(&old).unwrap();
+        assert!(old_ipapi);
+        cfg.validate().unwrap();
 
-        let cfg = parse(&format!("{BASE}interval_s = 1800\n")).unwrap();
-        assert_eq!(cfg.interval_s, 300);
-        assert_eq!(cfg.ipapi.unwrap().interval_s, 1800);
-
-        assert!(parse(&format!("{BASE}interval_s = 10\n")).is_err());
+        // Nothing else configured: the error says what to do.
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("config.toml");
+        std::fs::write(
+            &path,
+            "endpoint = \"https://example.supabase.co\"\nkey_path = \"k\"\n[ipapi]\n",
+        )
+        .unwrap();
+        let error = format!("{:#}", Config::load(&path).unwrap_err());
+        assert!(error.contains("ipapi.co is no longer used"), "{error}");
+        assert!(error.contains("at least one provider"), "{error}");
     }
 
     #[test]

@@ -39,7 +39,7 @@ for s in err["error_stats"]:
           f"{s['source']}: median CI [{lo:.0f}, {hi:.0f}] is consistent with the lease median {t['lease_median_error_m']:.0f} m")
 
 check(err["comparison"].get("p_value", 1) < 0.05, "providers with different true medians are distinguished (p < 0.05)")
-check(err["coverage"]["ip:ipapi"] is None, "no coverage is computed for a provider without an accuracy radius")
+check(err["coverage"]["ip:ip2location-lite"] is None, "no coverage is computed for a provider without an accuracy radius")
 cov = err["coverage"]["ip:maxmind-geolite2"]["observations"]["share"]
 check(0 < cov <= 1, f"MaxMind coverage {cov:.2f} is a proportion")
 check(err["geodesic_max_difference_mm"] < 1, "geodesic check agrees to < 1 mm")

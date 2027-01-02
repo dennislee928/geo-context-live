@@ -14,7 +14,7 @@ export const en = {
   home: {
     title: "Privacy-preserving geospatial telemetry and spatial analytics",
     intro:
-      "A Raspberry Pi reports where the internet thinks it is. Every five minutes it looks up its own public IP address in two geolocation providers and sends the estimates, signed with its own key, to Supabase Edge Functions. PostgreSQL + PostGIS stores them and measures:",
+      "A Raspberry Pi reports where the internet thinks it is. Every five minutes it looks up its own public IP address in two local geolocation databases, MaxMind GeoLite2 and IP2Location LITE, and sends the estimates, signed with its own key, to Supabase Edge Functions. PostgreSQL + PostGIS stores them and measures:",
     items: [
       [<strong key="a">Location error:</strong>, <> geodesic distance to a reference location ({c("ST_Distance")}).</>],
       [<strong key="a">Geofencing:</strong>, <> inside/outside decisions at 2, 5 and 10 km ({c("ST_DWithin")}), and how often they agree with the truth.</>],
@@ -79,7 +79,7 @@ export const en = {
     geofence: (km: number) => `${km} km geofence`,
     withUncertainty: "(with uncertainty)",
     completeness: (w: string) => `Completeness (${w})`,
-    observations: (n: string) => `${n} observations · expected one per 5 min per source`,
+    observations: (n: string) => `${n} observations · expected every 5 min per source · ipapi.co excluded`,
     mapTitle: "Generalised location estimates",
     mapSubtitle: (cell: string) =>
       `0.01° grid cells (≈${cell}), 5-minute bins; circles show each provider’s claimed accuracy for the latest estimate.`,
@@ -271,7 +271,7 @@ export const zhHant: Messages = {
   home: {
     title: "兼顧隱私的地理空間遙測與空間分析",
     intro:
-      "一台 Raspberry Pi 回報「網路認為它在哪裡」。它每五分鐘用自己的公開 IP 位址查詢兩個 IP 地理定位服務，將估計結果以裝置專屬金鑰簽章後送到 Supabase Edge Functions，再由 PostgreSQL + PostGIS 儲存並計算：",
+      "一台 Raspberry Pi 回報「網路認為它在哪裡」。它每五分鐘以自己的公開 IP 位址查詢兩個本機的 IP 地理定位資料庫（MaxMind GeoLite2 與 IP2Location LITE），將估計結果以裝置專屬金鑰簽章後送到 Supabase Edge Functions，再由 PostgreSQL + PostGIS 儲存並計算：",
     items: [
       [<strong key="a">定位誤差：</strong>, <>與參考位置的大地距離（{c("ST_Distance")}）。</>],
       [<strong key="a">地理圍欄：</strong>, <>2、5、10 km 的內／外判定（{c("ST_DWithin")}），以及與真實情況一致的比例。</>],
@@ -336,7 +336,7 @@ export const zhHant: Messages = {
     geofence: (km) => `${km} km 地理圍欄`,
     withUncertainty: "（考慮不確定性）",
     completeness: (w) => `資料完整度（${w}）`,
-    observations: (n) => `${n} 筆觀測 · 每個來源預期每 5 分鐘 1 筆`,
+    observations: (n) => `${n} 筆觀測 · 每個來源預期每 5 分鐘 1 筆 · 不含 ipapi.co`,
     mapTitle: "概化後的位置估計",
     mapSubtitle: (cell) => `0.01° 網格（約 ${cell}）、5 分鐘時間區間；圓圈為各定位服務對最新估計宣稱的精度。`,
     noRadius: "（未提供精度半徑）",

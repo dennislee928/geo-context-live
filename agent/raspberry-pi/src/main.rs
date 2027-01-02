@@ -47,6 +47,13 @@ enum Command {
         #[arg(long)]
         alias: String,
     },
+    /// Check a downloaded IP2Location DB11 BIN file and print its build date.
+    CheckIp2location {
+        path: PathBuf,
+        /// Fewer IPv4 rows than this is treated as a broken file.
+        #[arg(long, default_value_t = 100_000)]
+        min_rows: u32,
+    },
     /// Run one reporting cycle and exit.
     RunOnce {
         #[arg(long, default_value = "/etc/geocontext/config.toml")]
@@ -92,8 +99,13 @@ fn main() -> Result<()> {
             println!("{}", register_sql(&name, &alias, &k.public_key_hex()));
             Ok(())
         }
+        Command::CheckIp2location { path, min_rows } => {
+            let s = geolocation::ip2location::check(&path, min_rows)?;
+            println!("{} {}", s.date, s.ipv4_rows);
+            Ok(())
+        }
         Command::RunOnce { config } => {
-            let mut agent = Agent::new(Config::load(&config)?)?;
+            let agent = Agent::new(Config::load(&config)?)?;
             runtime()?.block_on(async {
                 let report = agent.run_cycle().await?;
                 println!(
@@ -117,7 +129,7 @@ fn runtime() -> Result<tokio::runtime::Runtime> {
         .build()?)
 }
 
-async fn daemon(mut agent: Agent) -> Result<()> {
+async fn daemon(agent: Agent) -> Result<()> {
     tracing::info!(interval_s = agent.interval().as_secs(), public_key = %agent.public_key_hex(), "agent started");
     let mut term = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())?;
     loop {

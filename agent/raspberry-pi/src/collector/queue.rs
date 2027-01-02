@@ -108,7 +108,7 @@ mod tests {
             observed_at: format!("2026-01-01T00:{:02}:00Z", i % 60),
             lat: 25.0,
             lon: 121.5,
-            source: "ip:ipapi".into(),
+            source: "ip:ip2location-lite".into(),
             accuracy_radius_m: None,
             meta: ProviderMeta::default(),
         }

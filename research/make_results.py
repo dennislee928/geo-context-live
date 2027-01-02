@@ -171,10 +171,17 @@ def main() -> None:
         w(f"- {c.SOURCE_LABEL.get(s, s)}: completeness {pct(q['completeness'], 1)}, ingestion latency P50 {q['latency_p50_s']:.0f} s, P95 {q['latency_p95_s']:.0f} s.")
     w("")
 
+    w("## Sources and licence")
+    w("")
+    w('GeoContext Live uses the IP2Location LITE database for <a href="https://www.ip2location.com">IP geolocation</a> '
+      "([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); see [METHODOLOGY.md](METHODOLOGY.md#data-licences)). "
+      "Measurements from ipapi.co, used before it, are not published.")
+    w("")
+
     w("## Limitations")
     w("")
     w("One device, one ISP, one city; a landmark proxy instead of GNSS ground truth; provider databases change over time; "
-      "ipapi.co reports no uncertainty; benchmark timings vary on shared infrastructure. See [METHODOLOGY.md](METHODOLOGY.md#limitations).")
+      "IP2Location LITE reports no uncertainty; ipapi.co data is not included; benchmark timings vary on shared infrastructure. See [METHODOLOGY.md](METHODOLOGY.md#limitations).")
     w("")
 
     (c.REPO / "docs" / "RESULTS.md").write_text("\n".join(L))

@@ -7,7 +7,7 @@
 --   reference: Taipei 101 (a public landmark)
 --   ip:maxmind-geolite2: usually a "city centroid" 3.2 km away (accuracy 5 km);
 --       on ISP-reassignment days a point 18 km away (accuracy 20 km)
---   ip:ipapi: usually 6.1 km away (no accuracy); 22 km away on the same days
+--   ip:ip2location-lite: usually 6.1 km away (no accuracy); 22 km away on the same days
 --   ~2% random gaps, a 3-hour outage on day 4, 0.4-1.9 s ingestion latency
 
 select setseed(0.42);
@@ -45,19 +45,19 @@ model as (
                else                                                             extensions.ST_Project(ref.p, 22000, radians(200))
            end as loc,
            case
-               when src.name = 'ip:ipapi' then null
+               when src.name = 'ip:ip2location-lite' then null
                when dy.reassigned         then 20000
                else                            5000
            end::double precision as acc,
            case
-               when src.name = 'ip:ipapi' then '{"city":"Taipei","country":"TW","provider":"synthetic"}'
+               when src.name = 'ip:ip2location-lite' then '{"city":"Taipei","country":"TW","provider":"synthetic"}'
                else '{"city":"Taipei","country":"TW","asn":"AS0 synthetic","provider":"synthetic"}'
            end::jsonb as meta,
            0.4 + random() * 1.5 as latency_s,
            random() as gap
     from slots s
     join days dy on dy.d = s.d
-    cross join (values ('ip:maxmind-geolite2'), ('ip:ipapi')) src(name)
+    cross join (values ('ip:maxmind-geolite2'), ('ip:ip2location-lite')) src(name)
     cross join ref
     where s.t <= now()
 )

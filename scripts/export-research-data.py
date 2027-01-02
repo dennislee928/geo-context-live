@@ -56,7 +56,8 @@ def main() -> int:
                       r.err_mean_m, r.err_median_m, r.err_p95_m, r.err_std_m,
                       r.accuracy_coverage, r.ingest_latency_p50_s, r.ingest_latency_p95_s, r.is_synthetic
                from public.daily_rollups r join public.devices d on d.id = r.device_id
-               where d.alias = %s order by r.day, r.location_source""",
+               where d.alias = %s and r.location_source <> 'ip:ipapi'
+               order by r.day, r.location_source""",
             (args.device,),
         )
         bench = query(

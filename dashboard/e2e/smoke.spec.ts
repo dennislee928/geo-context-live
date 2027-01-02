@@ -46,6 +46,51 @@ test.describe("dashboard", () => {
   });
 });
 
+test.describe("sources", () => {
+  test("shows the IP2Location attribution in both languages", async ({ page }) => {
+    for (const lang of ["en", "zh-Hant"]) {
+      await page.goto(`/dashboard/?lang=${lang}`);
+      await expect(page.locator(".site-footer")).toContainText("GeoContext Live uses the IP2Location LITE database for IP geolocation.");
+      await expect(page.locator('.site-footer a[href="https://www.ip2location.com"]')).toBeVisible();
+    }
+  });
+
+  test("leaves out ipapi.co rows that an older backend still returns", async ({ page }) => {
+    const snapshot = JSON.parse(readFileSync("public/results.json", "utf8"));
+    const withOld = <T extends { source: string }>(rows: T[]) => [...rows, { ...rows[0], source: "ip:ipapi" }];
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    // No snapshot to fall back on, so only the mocked answers can satisfy this.
+    await page.route("**/results.json", (route) => route.abort());
+    await page.route("**/functions/v1/spatial-metrics**", (route) => {
+      const m = structuredClone(snapshot.metrics["7d:5000"]);
+      m.geofence_status.sources = withOld(m.geofence_status.sources);
+      m.error_by_source = withOld(m.error_by_source);
+      m.geofence_classification["ip:ipapi"] = m.geofence_classification["ip:maxmind-geolite2"];
+      m.device.alias = "mocked-device";
+      return route.fulfill({ json: m });
+    });
+    await page.route("**/functions/v1/public-telemetry**", (route) =>
+      route.fulfill({
+        json: {
+          ...snapshot.telemetry,
+          features: [
+            ...snapshot.telemetry.features,
+            { ...snapshot.telemetry.features[0], properties: { ...snapshot.telemetry.features[0].properties, source: "ip:ipapi" } },
+          ],
+        },
+      }),
+    );
+    await page.goto("/dashboard/?lang=en");
+    await expect(page.locator(".tile")).toHaveCount(5);
+    await expect(page.locator("main")).toContainText("mocked-device");
+    await expect(page.locator("main")).toContainText("MaxMind GeoLite2");
+    // The one mention left is the note that says the data is not shown.
+    await expect(page.getByText(/ipapi/)).toHaveCount(1);
+    expect(errors).toEqual([]);
+  });
+});
+
 test.describe("languages", () => {
   test("switches to Traditional Chinese and remembers the choice without cookies", async ({ page, context }) => {
     await page.goto("/dashboard/?lang=en");

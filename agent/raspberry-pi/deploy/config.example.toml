@@ -17,8 +17,7 @@ public_ip_services = ["https://api.ipify.org", "https://icanhazip.com"]
 [maxmind]
 database_path = "/var/lib/GeoIP/GeoLite2-City.mmdb"
 
-# ipapi.co over HTTPS (free tier, no accuracy radius).
-[ipapi]
-base_url = "https://ipapi.co"
-# Seconds between lookups (default 1200). The free plan allows 100 a day.
-# interval_s = 1200
+# Local IP2Location LITE DB11 file (no accuracy radius), kept current by
+# ip2location-update.sh.
+[ip2location]
+database_path = "/var/lib/ip2location/IP2LOCATION-LITE-DB11.BIN"

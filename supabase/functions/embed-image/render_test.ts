@@ -12,7 +12,7 @@ const METRICS = {
     radius_m: 5000,
     sources: [
       { source: "ip:maxmind-geolite2", distance_km: 1.1, inside: true, classification: "ambiguous", accuracy_radius_m: 5000 },
-      { source: "ip:ipapi", distance_km: 1.5, inside: true, classification: "unknown", accuracy_radius_m: null },
+      { source: "ip:ip2location-lite", distance_km: 1.5, inside: true, classification: "unknown", accuracy_radius_m: null },
     ],
   },
   error_by_source: [{ source: "ip:maxmind-geolite2", median_m: 1100, p95_m: 1500, completeness: 1 }],

@@ -427,7 +427,7 @@ function PreviewFrame({
         <section className="card">{side}</section>
       </div>
       <div className="preview-watermark">
-        Snapshot generated at {utc(new Date().toISOString())} · data {utc(generatedAt)} · gis.dennisleehappy.org
+        Snapshot generated at {utc(new Date().toISOString())} · data {utc(generatedAt)} · gis.dennisleehappy.org · uses IP2Location LITE (ip2location.com), CC BY-SA 4.0
       </div>
     </div>
   );
