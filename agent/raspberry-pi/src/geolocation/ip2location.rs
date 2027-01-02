@@ -78,7 +78,7 @@ pub struct Summary {
 
 /// Sanity check for a downloaded file, before it replaces the current one:
 /// right product and type, tables inside the file, enough rows, and a spread of
-/// rows that decode to valid values.
+/// rows that decode to valid values and that the index leads to.
 pub fn check(path: &Path, min_rows: u32) -> Result<Summary> {
     let db = Database::open(path)?;
     ensure!(
@@ -94,6 +94,11 @@ pub fn check(path: &Path, min_rows: u32) -> Result<Summary> {
         for row in (0..table.rows).step_by(step as usize) {
             db.record(table, row)
                 .with_context(|| format!("row {row} does not decode"))?;
+            let (low, high) = db.bounds(table, db.range_start(table, row)?)?;
+            ensure!(
+                (low..=high).contains(&row),
+                "the index does not lead to row {row}"
+            );
         }
     }
     Ok(Summary {
@@ -223,6 +228,16 @@ impl Database {
         }))
     }
 
+    /// The rows to search for an address: its 16-bit prefix's entry in the
+    /// index, or the whole table when there is no index.
+    fn bounds(&self, table: Table, number: u128) -> Result<(u32, u32)> {
+        let Some(index) = table.index else {
+            return Ok((0, table.rows));
+        };
+        let at = index + (number >> (table.width * 8 - 16)) as u64 * 8;
+        Ok((self.u32(at)?, self.u32(at + 4)?.min(table.rows)))
+    }
+
     /// Errors never name the address.
     fn lookup(&self, ip: IpAddr) -> Result<Estimate> {
         // 6to4 and Teredo addresses carry an IPv4 address, which is what
@@ -245,14 +260,7 @@ impl Database {
             u128::MAX
         };
         let number = number.min(max - 1);
-        let (mut low, mut high) = match table.index {
-            Some(index) => {
-                let prefix = (number >> (table.width * 8 - 16)) as u64;
-                let at = index + prefix * 8;
-                (self.u32(at)?, self.u32(at + 4)?.min(table.rows))
-            }
-            None => (0, table.rows),
-        };
+        let (mut low, mut high) = self.bounds(table, number)?;
         while low <= high {
             let mid = low + (high - low) / 2;
             if number < self.range_start(table, mid)? {
@@ -341,6 +349,16 @@ mod tests {
         let s = check(&path, 3).unwrap();
         assert_eq!((s.date.as_str(), s.ipv4_rows), ("2027-01-01", 3));
         assert!(check(&path, 100_000).is_err(), "too few rows");
+
+        // Every lookup would come back empty.
+        for (at, table) in [(21, "IPv4"), (25, "IPv6")] {
+            let mut no_index = good.clone();
+            let index = u32::from_le_bytes(no_index[at..at + 4].try_into().unwrap()) as usize - 1;
+            no_index[index..index + INDEX_BYTES as usize].fill(0);
+            let (_dir, path) = write(&no_index);
+            let e = format!("{:#}", check(&path, 3).unwrap_err());
+            assert!(e.contains("index"), "{table}: {e}");
+        }
 
         let mut other_type = good.clone();
         other_type[0] = 5;
