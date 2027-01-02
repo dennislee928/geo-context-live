@@ -225,9 +225,15 @@ impl Database {
 
     /// Errors never name the address.
     fn lookup(&self, ip: IpAddr) -> Result<Estimate> {
+        // 6to4 and Teredo addresses carry an IPv4 address, which is what
+        // IP2Location's libraries look up.
         let (table, number) = match ip.to_canonical() {
             IpAddr::V4(a) => (self.v4, u128::from(u32::from(a))),
-            IpAddr::V6(a) => (self.v6, u128::from(a)),
+            IpAddr::V6(a) => match (a.segments(), u128::from(a)) {
+                ([0x2002, ..], n) => (self.v4, u128::from((n >> 80) as u32)),
+                ([0x2001, 0, ..], n) => (self.v4, u128::from(!(n as u32))),
+                (_, n) => (self.v6, n),
+            },
         };
         if table.rows == 0 {
             bail!("this IP2Location file has no table for the address family");
@@ -302,6 +308,12 @@ mod tests {
         }
         let mapped = Ipv4Addr::new(203, 0, 113, 9).to_ipv6_mapped();
         assert_eq!(db.locate(mapped.into()).unwrap().lat, 1.5);
+        // 6to4 and Teredo forms of 203.0.113.9.
+        let six_to_four = Ipv6Addr::new(0x2002, 0xcb00, 0x7109, 0, 0, 0, 0, 1);
+        let teredo = Ipv6Addr::new(0x2001, 0, 0, 0, 0, 0, !0xcb00, !0x7109);
+        for a in [six_to_four, teredo] {
+            assert_eq!(db.locate(a.into()).unwrap().lat, 1.5);
+        }
         // 2001:db8::/32 (documentation).
         let v6 = Ipv6Addr::new(0x2001, 0xdb8, 0, 0, 0, 0, 0, 1);
         assert_eq!(db.locate(v6.into()).unwrap().lat, -3.5);

@@ -67,7 +67,9 @@ def load(path: Path | None = None) -> Dataset:
     obs = obs[obs["location_source"] != WITHDRAWN].reset_index(drop=True)
     if len(daily):
         daily = daily[daily["location_source"] != WITHDRAWN].reset_index(drop=True)
-    classification.pop(WITHDRAWN, None)
+    # A total that includes the withdrawn source cannot be corrected: drop it.
+    if classification.pop(WITHDRAWN, None) is not None:
+        classification.pop("all_sources", None)
     return Dataset(
         name=manifest["name"],
         path=path,

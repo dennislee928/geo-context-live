@@ -60,11 +60,14 @@ test.describe("sources", () => {
     const withOld = <T extends { source: string }>(rows: T[]) => [...rows, { ...rows[0], source: "ip:ipapi" }];
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
+    // No snapshot to fall back on, so only the mocked answers can satisfy this.
+    await page.route("**/results.json", (route) => route.abort());
     await page.route("**/functions/v1/spatial-metrics**", (route) => {
       const m = structuredClone(snapshot.metrics["7d:5000"]);
       m.geofence_status.sources = withOld(m.geofence_status.sources);
       m.error_by_source = withOld(m.error_by_source);
       m.geofence_classification["ip:ipapi"] = m.geofence_classification["ip:maxmind-geolite2"];
+      m.device.alias = "mocked-device";
       return route.fulfill({ json: m });
     });
     await page.route("**/functions/v1/public-telemetry**", (route) =>
@@ -80,6 +83,7 @@ test.describe("sources", () => {
     );
     await page.goto("/dashboard/?lang=en");
     await expect(page.locator(".tile")).toHaveCount(5);
+    await expect(page.locator("main")).toContainText("mocked-device");
     await expect(page.locator("main")).toContainText("MaxMind GeoLite2");
     // The one mention left is the note that says the data is not shown.
     await expect(page.getByText(/ipapi/)).toHaveCount(1);

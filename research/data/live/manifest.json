@@ -14,7 +14,7 @@
     "benchmarks.parquet": 9,
     "geodesic_check.parquet": 4
   },
-  "observed_from": "2026-12-05T04:05:00+00:00",
+  "observed_from": "2026-12-05T04:30:00+00:00",
   "observed_to": "2026-12-05T08:15:00+00:00",
   "sha256": {
     "observations.parquet": "05f0d2fde9f7db8a35e7fab46a9628b60d59766f96aeb5e5c50d6c6b395116b3",
