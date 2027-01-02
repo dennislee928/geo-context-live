@@ -79,7 +79,7 @@ export const en = {
     geofence: (km: number) => `${km} km geofence`,
     withUncertainty: "(with uncertainty)",
     completeness: (w: string) => `Completeness (${w})`,
-    observations: (n: string) => `${n} observations · expected one per 5 min per source, from its first report · ipapi.co data is no longer shown`,
+    observations: (n: string) => `${n} observations · expected every 5 min per source · ipapi.co excluded`,
     mapTitle: "Generalised location estimates",
     mapSubtitle: (cell: string) =>
       `0.01° grid cells (≈${cell}), 5-minute bins; circles show each provider’s claimed accuracy for the latest estimate.`,
@@ -336,7 +336,7 @@ export const zhHant: Messages = {
     geofence: (km) => `${km} km 地理圍欄`,
     withUncertainty: "（考慮不確定性）",
     completeness: (w) => `資料完整度（${w}）`,
-    observations: (n) => `${n} 筆觀測 · 每個來源自首次回報起預期每 5 分鐘 1 筆 · 不再顯示 ipapi.co 資料`,
+    observations: (n) => `${n} 筆觀測 · 每個來源預期每 5 分鐘 1 筆 · 不含 ipapi.co`,
     mapTitle: "概化後的位置估計",
     mapSubtitle: (cell) => `0.01° 網格（約 ${cell}）、5 分鐘時間區間；圓圈為各定位服務對最新估計宣稱的精度。`,
     noRadius: "（未提供精度半徑）",
