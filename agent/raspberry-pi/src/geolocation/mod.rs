@@ -3,13 +3,11 @@
 //! The public IP is only held in memory for the lookups: it is never logged,
 //! stored or sent to the GeoContext backend.
 
-pub mod ipapi;
+pub mod ip2location;
 pub mod maxmind;
 pub mod public_ip;
 
-use std::fmt;
 use std::net::IpAddr;
-use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
@@ -64,25 +62,10 @@ impl Estimate {
     }
 }
 
-/// The provider refused a lookup because its quota is used up.
-#[derive(Debug)]
-pub struct RateLimited {
-    /// From `Retry-After`, when the provider sends it in seconds.
-    pub retry_after: Option<Duration>,
-}
-
-impl fmt::Display for RateLimited {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("RateLimited")
-    }
-}
-
-impl std::error::Error for RateLimited {}
-
 /// A configured location provider.
 pub enum Provider {
     MaxMind(maxmind::MaxMind),
-    IpApi(ipapi::IpApi),
+    Ip2Location(ip2location::Ip2Location),
 }
 
 impl Provider {
@@ -90,14 +73,14 @@ impl Provider {
     pub fn source(&self) -> &'static str {
         match self {
             Provider::MaxMind(_) => "ip:maxmind-geolite2",
-            Provider::IpApi(_) => "ip:ipapi",
+            Provider::Ip2Location(_) => "ip:ip2location-lite",
         }
     }
 
-    pub async fn locate(&self, client: &reqwest::Client, ip: IpAddr) -> anyhow::Result<Estimate> {
+    pub fn locate(&self, ip: IpAddr) -> anyhow::Result<Estimate> {
         match self {
             Provider::MaxMind(p) => p.locate(ip),
-            Provider::IpApi(p) => p.locate(client, ip).await,
+            Provider::Ip2Location(p) => p.locate(ip),
         }
     }
 }
@@ -133,7 +116,7 @@ mod tests {
             accuracy_radius_m: None,
             meta: ProviderMeta::default(),
         }
-        .into_observation("ip:ipapi", "2026-01-01T00:00:00Z");
+        .into_observation("ip:ip2location-lite", "2026-01-01T00:00:00Z");
         let json = serde_json::to_value(&obs).unwrap();
         assert!(json.get("ip").is_none());
         assert!(json["accuracy_radius_m"].is_null());

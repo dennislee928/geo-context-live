@@ -1,0 +1,11 @@
+[Unit]
+Description=Twice-monthly IP2Location LITE update for GeoContext
+
+[Timer]
+# New files appear on the 1st and 15th (UTC).
+OnCalendar=*-*-02,16 05:00
+RandomizedDelaySec=6h
+Persistent=true
+
+[Install]
+WantedBy=timers.target

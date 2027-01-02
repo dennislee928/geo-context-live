@@ -1,10 +1,10 @@
-//! One reporting cycle: discover the public IP, ask each provider that is due
-//! for an estimate, queue the observations, then send the queue (oldest first).
+//! One reporting cycle: discover the public IP, ask each provider for an
+//! estimate, queue the observations, then send the queue (oldest first).
 
 pub mod queue;
 pub mod status;
 
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use anyhow::{Context, Result};
 use chrono::{SecondsFormat, Utc};
@@ -13,64 +13,19 @@ use serde::Serialize;
 use crate::authentication::DeviceKey;
 use crate::config::Config;
 use crate::geolocation::{
-    Observation, Provider, RateLimited, ipapi::IpApi, maxmind::MaxMind, public_ip,
+    Observation, Provider, ip2location::Ip2Location, maxmind::MaxMind, public_ip,
 };
 use queue::Queue;
 use status::DeviceStatus;
 
 const FUNCTION_NAME: &str = "ingest-location";
 const QUEUE_CAPACITY: usize = 1000;
-/// Wait after a 429 that names no `Retry-After`.
-const RATE_LIMIT_WAIT: Duration = Duration::from_secs(3600);
-/// Longest `Retry-After` that is believed.
-const RATE_LIMIT_MAX_WAIT: Duration = Duration::from_secs(86_400);
 
 pub struct Agent {
     config: Config,
     key: DeviceKey,
     client: reqwest::Client,
-    providers: Vec<ScheduledProvider>,
-}
-
-struct ScheduledProvider {
-    provider: Provider,
-    schedule: Schedule,
-}
-
-/// When one provider may be asked again. Held in memory: after a restart every
-/// provider is due at once.
-struct Schedule {
-    /// Shortest time between two lookups; zero means every cycle.
-    interval: Duration,
-    not_before: Option<Instant>,
-}
-
-impl Schedule {
-    fn new(interval: Duration) -> Self {
-        Self {
-            interval,
-            not_before: None,
-        }
-    }
-
-    fn is_due(&self, now: Instant) -> bool {
-        self.not_before.is_none_or(|t| now >= t)
-    }
-
-    /// Call after a lookup, successful or not: a failed one uses quota too.
-    fn asked(&mut self, now: Instant) {
-        self.not_before = Some(now + self.interval);
-    }
-
-    /// Holds the provider back after a 429; returns how long.
-    fn rate_limited(&mut self, now: Instant, retry_after: Option<Duration>) -> Duration {
-        let wait = retry_after
-            .unwrap_or(RATE_LIMIT_WAIT)
-            .min(RATE_LIMIT_MAX_WAIT)
-            .max(self.interval);
-        self.not_before = Some(now + wait);
-        wait
-    }
+    providers: Vec<Provider>,
 }
 
 #[derive(Serialize)]
@@ -117,16 +72,12 @@ impl Agent {
             .context("building HTTP client")?;
         let mut providers = Vec::new();
         if let Some(m) = &config.maxmind {
-            providers.push(ScheduledProvider {
-                provider: Provider::MaxMind(MaxMind::new(m.database_path.clone())),
-                schedule: Schedule::new(Duration::ZERO),
-            });
+            providers.push(Provider::MaxMind(MaxMind::new(m.database_path.clone())));
         }
-        if let Some(i) = &config.ipapi {
-            providers.push(ScheduledProvider {
-                provider: Provider::IpApi(IpApi::new(i.base_url.clone())),
-                schedule: Schedule::new(Duration::from_secs(i.interval_s)),
-            });
+        if let Some(i) = &config.ip2location {
+            providers.push(Provider::Ip2Location(Ip2Location::new(
+                i.database_path.clone(),
+            )));
         }
         Ok(Self {
             config,
@@ -144,47 +95,25 @@ impl Agent {
         Duration::from_secs(self.config.interval_s)
     }
 
-    pub async fn run_cycle(&mut self) -> Result<CycleReport> {
+    pub async fn run_cycle(&self) -> Result<CycleReport> {
         let observed_at = Utc::now().to_rfc3339_opts(SecondsFormat::Secs, true);
         let mut report = CycleReport::default();
         let mut fresh = Vec::new();
 
-        let now = Instant::now();
-        let mut due: Vec<&mut ScheduledProvider> = self
-            .providers
-            .iter_mut()
-            .filter(|p| p.schedule.is_due(now))
-            .collect();
-
-        // No provider due: the IP is not needed, so do not ask for it.
-        if !due.is_empty() {
-            match public_ip::discover(&self.client, &self.config.public_ip_services).await {
-                Ok(ip) => {
-                    for ScheduledProvider { provider, schedule } in due.iter_mut().map(|p| &mut **p)
-                    {
-                        let source = provider.source();
-                        schedule.asked(now);
-                        match provider.locate(&self.client, ip).await {
-                            Ok(estimate) => {
-                                fresh.push(estimate.into_observation(source, &observed_at))
-                            }
-                            Err(e) => match e.downcast_ref::<RateLimited>() {
-                                Some(limit) => {
-                                    let wait =
-                                        schedule.rate_limited(Instant::now(), limit.retry_after);
-                                    tracing::warn!(
-                                        source,
-                                        wait_s = wait.as_secs(),
-                                        "provider rate limit reached; waiting"
-                                    );
-                                }
-                                None => tracing::warn!(source, error = %e, "provider failed"),
-                            },
+        match public_ip::discover(&self.client, &self.config.public_ip_services).await {
+            Ok(ip) => {
+                for provider in &self.providers {
+                    match provider.locate(ip) {
+                        Ok(estimate) => {
+                            fresh.push(estimate.into_observation(provider.source(), &observed_at))
+                        }
+                        Err(e) => {
+                            tracing::warn!(source = provider.source(), error = %e, "provider failed")
                         }
                     }
                 }
-                Err(e) => tracing::warn!(error = %e, "public IP discovery failed"),
             }
+            Err(e) => tracing::warn!(error = %e, "public IP discovery failed"),
         }
         report.estimates = fresh.len();
 
@@ -277,46 +206,6 @@ mod tests {
         assert_eq!(classify(409), SendOutcome::Retry);
         assert_eq!(classify(401), SendOutcome::Retry);
         assert_eq!(classify(502), SendOutcome::Retry);
-    }
-
-    fn minutes(m: u64) -> Duration {
-        Duration::from_secs(m * 60)
-    }
-
-    #[test]
-    fn a_provider_is_asked_once_per_interval() {
-        let start = Instant::now();
-        let mut every_cycle = Schedule::new(Duration::ZERO);
-        let mut every_20_min = Schedule::new(minutes(20));
-        let (mut a, mut b) = (0, 0);
-        // One day of 5-minute cycles.
-        for cycle in 0..288 {
-            let now = start + minutes(5 * cycle);
-            if every_cycle.is_due(now) {
-                every_cycle.asked(now);
-                a += 1;
-            }
-            if every_20_min.is_due(now) {
-                every_20_min.asked(now);
-                b += 1;
-            }
-        }
-        assert_eq!((a, b), (288, 72));
-    }
-
-    #[test]
-    fn a_rate_limit_is_waited_out() {
-        let now = Instant::now();
-        let mut s = Schedule::new(minutes(20));
-        s.asked(now);
-        assert_eq!(s.rate_limited(now, None), minutes(60));
-        assert!(!s.is_due(now + minutes(59)));
-        assert!(s.is_due(now + minutes(60)));
-
-        // Retry-After is followed, but never below the interval or above a day.
-        assert_eq!(s.rate_limited(now, Some(minutes(120))), minutes(120));
-        assert_eq!(s.rate_limited(now, Some(minutes(1))), minutes(20));
-        assert_eq!(s.rate_limited(now, Some(minutes(10_000))), minutes(1440));
     }
 
     #[test]

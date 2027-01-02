@@ -1,0 +1,16 @@
+[Unit]
+Description=Update the IP2Location LITE database for GeoContext
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/geocontext/ip2location.env
+ExecStart=/usr/local/lib/geocontext/ip2location-update.sh
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+StateDirectory=ip2location
+StateDirectoryMode=0755
