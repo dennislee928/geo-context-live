@@ -50,7 +50,7 @@ cd $STAGE
 id geocontext >/dev/null 2>&1 || useradd --system --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin geocontext
 
 # Before switching an existing installation, keep what the old version needs.
-if [ -f /etc/geocontext/config.toml ] && ! grep -q \"^[[:space:]]*\\[.*ip2location\" /etc/geocontext/config.toml; then
+if [ -f /etc/geocontext/config.toml ] && ! grep -q \"^[^#=]*ip2location\" /etc/geocontext/config.toml; then
   [ ! -f /usr/local/bin/geocontext-agent ] || cp -p /usr/local/bin/geocontext-agent /usr/local/bin/geocontext-agent.pre-ip2location
   cp -p /etc/geocontext/config.toml /etc/geocontext/config.toml.pre-ip2location
   printf \"\\n[ip2location]\\ndatabase_path = \\\"/var/lib/ip2location/IP2LOCATION-LITE-DB11.BIN\\\"\\n\" >> /etc/geocontext/config.toml
