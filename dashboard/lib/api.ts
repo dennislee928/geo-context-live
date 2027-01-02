@@ -13,7 +13,7 @@ export const RADII = [2000, 5000, 10000] as const;
 export type Window = (typeof WINDOWS)[number];
 export type Radius = (typeof RADII)[number];
 
-export type Source = "ip:maxmind-geolite2" | "ip:ipapi" | "reference" | "gnss";
+export type Source = "ip:maxmind-geolite2" | "ip:ip2location-lite" | "reference" | "gnss";
 export type Classification = "certainly_inside" | "ambiguous" | "certainly_outside" | "unknown";
 
 export interface DeviceInfo {
@@ -161,6 +161,35 @@ export interface Telemetry {
   features: TelemetryFeature[];
 }
 
+/**
+ * ipapi.co is no longer a source and its stored rows are not published. The
+ * database leaves them out; this also covers a backend that does not yet.
+ */
+const WITHDRAWN = "ip:ipapi";
+const published = (x: { source: string }) => x.source !== WITHDRAWN;
+
+export function publishedMetrics(m: SpatialMetrics): SpatialMetrics {
+  const { [WITHDRAWN]: withdrawn, all_sources, ...classification } = m.geofence_classification as Record<string, ConfusionByRadius>;
+  const compared: string[] = m.source_comparison.sources;
+  return {
+    ...m,
+    geofence_status: { ...m.geofence_status, sources: m.geofence_status.sources.filter(published) },
+    error_by_source: m.error_by_source.filter(published),
+    daily: m.daily.filter(published),
+    // A total that includes the withdrawn source cannot be corrected here: drop it.
+    geofence_classification: (withdrawn || !all_sources
+      ? classification
+      : { ...classification, all_sources }) as unknown as GeofenceClassification,
+    source_comparison: compared.includes(WITHDRAWN)
+      ? { pairs: 0, sources: [], distance_median_m: null, distance_p95_m: null, distance_max_m: null }
+      : m.source_comparison,
+  };
+}
+
+export function publishedTelemetry(t: Telemetry): Telemetry {
+  return { ...t, features: t.features.filter((f) => published(f.properties)) };
+}
+
 /** Build-time snapshot used when the live endpoints cannot be reached. */
 export interface Snapshot {
   generated_at: string;
@@ -196,22 +225,22 @@ export function telemetryUrl(device: string, limit: number): string {
 
 export async function fetchMetrics(device: string, window: Window, radius: Radius): Promise<Loaded<SpatialMetrics>> {
   try {
-    return { data: await getJson<SpatialMetrics>(metricsUrl(device, window, radius)), live: true };
+    return { data: publishedMetrics(await getJson<SpatialMetrics>(metricsUrl(device, window, radius))), live: true };
   } catch (err) {
     const snap = await loadSnapshot();
     const data = snap?.device === device ? (snap.metrics[`${window}:${radius}`] ?? snap.metrics[`7d:${radius}`]) : undefined;
     if (!snap || !data) throw err;
-    return { data, live: false, snapshotAt: snap.generated_at };
+    return { data: publishedMetrics(data), live: false, snapshotAt: snap.generated_at };
   }
 }
 
 export async function fetchTelemetry(device: string, limit = 288): Promise<Loaded<Telemetry>> {
   try {
-    return { data: await getJson<Telemetry>(telemetryUrl(device, limit)), live: true };
+    return { data: publishedTelemetry(await getJson<Telemetry>(telemetryUrl(device, limit))), live: true };
   } catch (err) {
     const snap = await loadSnapshot();
     if (!snap || snap.device !== device) throw err;
-    return { data: snap.telemetry, live: false, snapshotAt: snap.generated_at };
+    return { data: publishedTelemetry(snap.telemetry), live: false, snapshotAt: snap.generated_at };
   }
 }
 

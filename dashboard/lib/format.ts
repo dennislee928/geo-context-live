@@ -4,7 +4,7 @@ import type { Classification, Source } from "./api";
 
 export const SOURCE_LABEL: Record<Source, string> = {
   "ip:maxmind-geolite2": "MaxMind GeoLite2",
-  "ip:ipapi": "ipapi.co",
+  "ip:ip2location-lite": "IP2Location LITE",
   reference: "Reference",
   gnss: "GNSS",
 };
@@ -12,7 +12,7 @@ export const SOURCE_LABEL: Record<Source, string> = {
 /** Fixed categorical slot per source: color follows the entity, never its rank. */
 export const SOURCE_SLOT: Record<Source, 1 | 2 | 3 | 4> = {
   "ip:maxmind-geolite2": 1,
-  "ip:ipapi": 2,
+  "ip:ip2location-lite": 2,
   reference: 3,
   gnss: 4,
 };

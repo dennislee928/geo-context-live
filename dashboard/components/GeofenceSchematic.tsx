@@ -7,7 +7,7 @@ import { SOURCE_LABEL, km, sourceColor } from "@/lib/format";
 const SIZE = 300;
 const C = SIZE / 2;
 // Fixed, illustrative bearings: the real direction is never published.
-const BEARING: Record<string, number> = { "ip:maxmind-geolite2": -40, "ip:ipapi": 40, reference: 160, gnss: 200 };
+const BEARING: Record<string, number> = { "ip:maxmind-geolite2": -40, "ip:ip2location-lite": 40, reference: 160, gnss: 200 };
 
 /**
  * Schematic geofence view centred on the (private) reference location.

@@ -94,7 +94,12 @@ const SOURCE: Record<
     tint: S1_TINT,
     bearing: -40,
   },
-  "ip:ipapi": { label: "ipapi", color: S2, tint: S2_TINT, bearing: 40 },
+  "ip:ip2location-lite": {
+    label: "IP2Loc",
+    color: S2,
+    tint: S2_TINT,
+    bearing: 40,
+  },
 };
 const RADII_M = [2000, 5000, 10000];
 export const OFFLINE_AFTER_MS = 15 * 60 * 1000;
@@ -260,6 +265,7 @@ export function drawDashboard(d: EmbedData, opts: DrawOptions): Canvas {
     fs(1),
   );
   c.text(S(10), S(10), "directions illustrative", TEXT2, fs(1));
+  c.text(S(10), S(22), "IP2Location LITE - ip2location.com", TEXT2, fs(1));
 
   // ---- Right: headline numbers.
   const x0 = S(316);

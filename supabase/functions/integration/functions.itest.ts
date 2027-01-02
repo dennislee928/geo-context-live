@@ -89,7 +89,7 @@ Deno.test({
     try {
       await t.step("ingest-location accepts a signed batch and stores no IP", async () => {
         const body = JSON.stringify({
-          observations: [observation(5), observation(0, { source: "ip:ipapi", accuracy_radius_m: null, lat: 25.07, lon: 121.56 })],
+          observations: [observation(5), observation(0, { source: "ip:ip2location-lite", accuracy_radius_m: null, lat: 25.07, lon: 121.56 })],
           status: { observed_at: new Date().toISOString(), uptime_s: 42, cpu_temp_c: 47.5, load1: 0.2, agent_version: "itest" },
         });
         const res = await signedPost("ingest-location", body);
@@ -102,6 +102,13 @@ Deno.test({
         assert(!JSON.stringify(rows).includes('"ip"'));
         const status = await sql`select uptime_s from device_status where device_id = ${DEVICE_ID}`;
         assertEquals(Number(status[0].uptime_s), 42);
+      });
+
+      await t.step("an old agent's ipapi.co estimate is accepted but not published", async () => {
+        const body = JSON.stringify({ observations: [observation(2, { source: "ip:ipapi", accuracy_radius_m: null })] });
+        assertEquals((await (await signedPost("ingest-location", body)).json()).inserted, 1);
+        const published = await sql`select 1 from public_observations where device_alias = ${ALIAS} and location_source = 'ip:ipapi'`;
+        assertEquals(published.length, 0);
       });
 
       await t.step("a replayed nonce is rejected with 409", async () => {

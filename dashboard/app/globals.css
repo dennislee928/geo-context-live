@@ -1,5 +1,5 @@
 /* GeoContext Live — design tokens. Chart colours follow the validated
-   categorical palette (slot 1 blue = MaxMind, slot 2 orange = ipapi); status
+   categorical palette (slot 1 blue = MaxMind, slot 2 orange = IP2Location); status
    colours are reserved for state and always ship with a text label. */
 
 :root {
